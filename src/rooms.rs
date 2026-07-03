@@ -52,6 +52,12 @@ impl Room {
         self.cells[y * ROOM_W + x]
     }
 
+    /// Row/column accessor (row 0..18, col 0..24).
+    #[inline]
+    pub fn cell2(&self, row: usize, col: usize) -> u8 {
+        self.cells[row * ROOM_W + col]
+    }
+
     #[inline]
     pub fn exit(&self, d: Dir) -> Option<usize> {
         self.exits[d as usize]

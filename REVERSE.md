@@ -185,10 +185,29 @@ Full vocabulary (171 strcmp sites mapped by tools/find_strcmp.py):
 - [ ] Trace exact combat damage arithmetic (FAC dataflow; threshold 50.0) — the
       one item where static analysis is least certain (candidate for emulator)
 
-## Port status
-- [x] Decode CASTLE.RAN room/exit format
-- [ ] Extract all 83 rooms into a Rust data module
-- [ ] Terminal renderer (raw ANSI escapes, CP437 → box-drawing/Unicode)
-- [ ] Player movement + collision against wall bytes
-- [ ] Two-word command parser
-- [ ] Items, inventory, monsters, win condition (reconstruct from EXE + tip file)
+## Decision: numerics approximated (per user)
+Static disassembly decoded ALL structure (map, items, monsters, vocabulary,
+8-dir movement, parser, combat/score control flow, messages). The two
+runtime-computed numerics — per-ram combat damage and per-treasure score points —
+are statically irreconcilable (see dead_ends.md) and were **approximated** for
+the Rust port rather than emulated:
+- Combat: monster HP = DATA strength; player strike damage ≈ random 1..=100
+  (RND*100 scale seen in combat); HELMET blocks/reduces the monster's counter-hit;
+  SWORD required to attack. VAMPIRE/FAIRY unhurtable (need CROSS/HARP).
+- Score: perfect = 1550 (verified). Model = Σ(monster strength on kill) +
+  per-treasure points chosen so all treasures + all kills = 1550.
+
+## Port status (Rust)
+- [x] Decode CASTLE.RAN room/exit format; embed + parse (rooms.rs)
+- [x] Item/monster DATA tables (data.rs) from disassembly
+- [x] Terminal renderer (raw ANSI, CP437→Unicode); items/monsters/player overlay
+- [x] 8-directional movement + wall collision + door/room transitions
+- [x] Two-word command parser: GET/TAKE, DROP/THROW, LOOK/SEARCH, INVENTORY, QUIT
+- [x] Item pickup on contact; concealed items via search; inventory
+- [x] Combat (sword/helmet gates, approx damage); monster HP=strength; blockers
+- [x] Scoring (treasures + kills tuned to perfect 1550); HP; win/lose/quit end
+- [ ] Remaining verbs: WAVE/READ/PLAY/SHOW/OPEN/UNLOCK/WEAR/FILL/POUR/DRINK/etc.
+- [ ] Item effects & puzzles: lamp/dark rooms, key/locked doors, cross→vampire,
+      harp→fairy, wand→secret passage, eyeglasses→book, necklace→traps
+- [ ] Win sequence: assemble key+necklace+wand+lamp → scepter → WAVE at gate
+- [ ] SAVE/LOAD; high-score persistence; intro screen + music (optional)

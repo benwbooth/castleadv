@@ -15,6 +15,11 @@ pub enum Key {
     Down,
     Left,
     Right,
+    // Diagonals (numeric-keypad corners = the original's movement keys).
+    UpLeft,
+    UpRight,
+    DownLeft,
+    DownRight,
     Enter,
     Backspace,
     Esc,
@@ -74,19 +79,41 @@ impl Terminal {
             b'\r' | b'\n' => Ok(Key::Enter),
             0x7f | 0x08 => Ok(Key::Backspace),
             0x1b => {
-                // Could be a lone Esc or a CSI sequence. Peek two more bytes.
-                let mut seq = [0u8; 2];
-                if stdin.read(&mut seq).unwrap_or(0) >= 2 && seq[0] == b'[' {
-                    match seq[1] {
-                        b'A' => Ok(Key::Up),
-                        b'B' => Ok(Key::Down),
-                        b'C' => Ok(Key::Right),
-                        b'D' => Ok(Key::Left),
-                        _ => Ok(Key::Esc),
-                    }
-                } else {
-                    Ok(Key::Esc)
+                // Lone Esc or a CSI/SS3 sequence. Read the introducer.
+                let mut b0 = [0u8; 1];
+                if stdin.read(&mut b0).unwrap_or(0) == 0 {
+                    return Ok(Key::Esc);
                 }
+                if b0[0] != b'[' && b0[0] != b'O' {
+                    return Ok(Key::Esc);
+                }
+                // Read the rest until a final byte (letter or '~').
+                let mut params = Vec::new();
+                let mut fin = 0u8;
+                for _ in 0..8 {
+                    let mut b = [0u8; 1];
+                    if stdin.read(&mut b).unwrap_or(0) == 0 {
+                        break;
+                    }
+                    if b[0].is_ascii_digit() || b[0] == b';' {
+                        params.push(b[0]);
+                    } else {
+                        fin = b[0];
+                        break;
+                    }
+                }
+                let p = String::from_utf8_lossy(&params);
+                Ok(match (fin, p.as_ref()) {
+                    (b'A', _) => Key::Up,
+                    (b'B', _) => Key::Down,
+                    (b'C', _) => Key::Right,
+                    (b'D', _) => Key::Left,
+                    (b'H', _) | (b'~', "1") | (b'~', "7") => Key::UpLeft, // Home
+                    (b'F', _) | (b'~', "4") | (b'~', "8") => Key::DownLeft, // End
+                    (b'~', "5") => Key::UpRight,   // PgUp
+                    (b'~', "6") => Key::DownRight, // PgDn
+                    _ => Key::Esc,
+                })
             }
             b => Ok(Key::Char(b as char)),
         }
