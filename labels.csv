@@ -41,3 +41,15 @@ DS:0x0f32,var_listidx,treasure/monster list loop index
 0xb95d,rt_locate_row,0x7d6:0xffd LOCATE row
 0xb977,rt_locate_col,0x7d6:0x1017 LOCATE col
 0xbfca,rt_num2str,0x7d6:0x2d6a number -> string for print
+# --- parser / input ---
+0x38c4,parser,input dispatch: movement keys then two-word verb dispatch
+0x39af,move_keys,8-direction keypad handler (G/H/I/K/M/O/P/Q) + U/D stairs
+0x3c3e,move_exec,apply row/col delta: collision, pickup, room transition
+0x4160,verb_dispatch,two-word verb dispatch (LOOK/GET/WAVE/...)
+0x3b9e,split_space,split input into two words on space (char 32)
+DS:0x0fba,var_key,last key char (INKEY$ / extended scancode letter)
+DS:0x0fbe,var_drow,movement row delta (dy)
+DS:0x0fc2,var_dcol,movement col delta (dx)
+DS:0x0f96,var_word1,parsed verb (first word of command)
+DS:0x1062,const_neg1,-1.0
+DS:0x115e,const_zero,0.0

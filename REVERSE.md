@@ -145,6 +145,35 @@ MS Binary Format single precision (4 bytes, implicit-bit mantissa, exp @ byte 3)
   score==1550 → "PERFECT!"; score<1550 → "(1550 is perfect)".
 - Victory jingles are BASIC PLAY strings @DS:0x2690 / 0x26be.
 
+### Parser & movement @ 0x38c4 (decoded)
+Input handler reads a key/line into DS:0xfba (key) / DS:0xf96 (typed word).
+**Movement = 8-directional** via INKEY$ extended scancode letters, each setting
+row-delta DS:0xfbe and col-delta DS:0xfc2 then jumping to move_exec @0x3c3e:
+| key | scancode | dir | (drow, dcol) |
+|-----|----------|-----|--------------|
+| G | 71 Home | NW | (-1,-1) |
+| H | 72 Up   | N  | (-1, 0) |
+| I | 73 PgUp | NE | (-1,+1) |
+| K | 75 Left | W  | ( 0,-1) |
+| M | 77 Right| E  | ( 0,+1) |
+| O | 79 End  | SW | (+1,-1) |
+| P | 80 Down | S  | (+1, 0) |
+| Q | 81 PgDn | SE | (+1,+1) |
+| U / D | — | up/down **stairs** | (matches U/D glyphs in room graphics) |
+
+Deltas are floats: -1.0 @DS:0x1062, 0.0 @DS:0x115e, 1.0 @DS:0x1040.
+
+**Two-word parser**: `verb_dispatch @0x4160` compares the first word (DS:0xf96)
+against verb constants via runtime strcmp 0x7d6:0xfd2, branching to each handler.
+Full vocabulary (171 strcmp sites mapped by tools/find_strcmp.py):
+- Verbs: LOOK SEARCH EXAMINE DROP THROW FILL GET TAKE WEAR PLAY WAVE RUB CLEAN
+  SAY OPEN CLOSE LOCK UNLOCK DRINK EAT READ JUMP SLEEP POUR CLIMB KILL SHOW SAVE
+  LOAD INV QUIT.
+- Nouns/furniture: TABLE DESK BED(S) SHELF/SHELVES THRONE FOUNTAIN STATUE MIRROR
+  BARREL(S) CHAIN(S) WALL(S) ROOF FLOOR CEILING ARCHWAY(S) GARDEN STAIR(S)
+  STAIRCASE BALCONY GATE DOOR BLOOD WATER.
+- QUIT handler @0x4067: prints "You've ended the game!", score=var[0x1088], →endgame.
+
 ## Next Tasks
 ### RE Investigation
 - [x] Identify runtime routines (RND, float ops, print, LOCATE, array-index)
