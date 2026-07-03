@@ -109,10 +109,33 @@ analysis/annotation is ours). Key structural findings:
 - Exact damage math is a runtime-computed value → best pinned with the scriptable
   emulator (Ph5.5) or by identifying runtime routine 0x26aa's semantics.
 
-### Runtime routines seen (to identify)
-`0xf62` print-string-at?, `0xf98` string concat (builds "the <name>!"),
-`0x10a6` array/var assign, `0x10a3`, `0x189f`, `0x175a/0x1767`, `0x227f`,
-`0x2809`, `0x273e`, `0x26aa` compare. Identifying these unlocks all logic.
+### BASIC runtime routines — IDENTIFIED (far seg 0x7d6)
+Confirmed by disassembling each body (files under 0xa960 = 0x7d6:0):
+| off | file | routine |
+|-----|------|---------|
+| 0x2809 | 0xd169 | **RND** — 32-bit LCG, `seed*mult+inc`, seed @DS:0xc8 |
+| 0x26aa | 0xd00a | **test float** zero/sign → ZF/CF (used for bool flags) |
+| 0x1767 | 0xc0c7 | **float multiply** FAC *= var |
+| 0x189f | 0xc1ff | **store FAC** → var[di] |
+| 0x19ce | 0xc32e | **float compare** → flags |
+| 0x273e | 0xd09e | **float↔int convert** (CINT/round) |
+| 0x227f | 0xcbdf | **array element address** |
+| 0xf62  | 0xb8c2 | **print** string desc[bx] at screen pos dx |
+| 0xf98  | 0xb8f8 | **string concat** |
+
+**FAC (floating accumulator) = DS:0xaa** (hardcoded in load/store routines).
+MS Binary Format single precision (4 bytes, implicit-bit mantissa, exp @ byte 3).
+
+### Combat @ 0x4c83 — control flow (decoded)
+1. Monster strikes player first: `test si=DS:0xc4e (helmet)` → if helmet set,
+   "The Helmet helped." (blocks); else "<Monster> Struck you!" / "has Killed you!".
+2. `test DS:0xc3e (weapon)` → if not set: "You have no Weapon!" end turn.
+3. Damage calc @0x4cf0: `RND` → var DS:0x1048; `CINT`, constant 170 (0xaa);
+   float compare (0x19ce) drives a branch; then compare monster HP (0x26aa) →
+   **struck** (0x4ddf, "You struck the X!") or **killed** (0x4e14, "You Killed
+   the X!" + "Dead", updates monster arrays @DS:0xe1a/0xeee).
+- TODO: trace exact arithmetic (RND*170 → damage vs monster HP) — the FAC
+  dataflow across ~5 float routines. Ingredients known; constants pending.
 
 ## Next Tasks
 ### RE Investigation

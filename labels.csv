@@ -11,3 +11,18 @@
 # --- DGROUP arrays (DS-relative, in-memory game state) ---
 DS:0x0e1a,arr_monster_a,stride-4 monster/state array
 DS:0x0eee,arr_monster_b,stride-4 monster/state array
+# --- BASIC runtime routines (far seg 0x7d6), identified by body disasm ---
+0xd169,rt_RND,0x7d6:0x2809 RND (32-bit LCG, seed @DS:0xc8)
+0xd00a,rt_ftest,0x7d6:0x26aa test single float zero/sign -> ZF/CF
+0xc0c7,rt_fmul,0x7d6:0x1767 float multiply FAC*=var
+0xc1ff,rt_fstore,0x7d6:0x189f store FAC -> var[di]
+0xc32e,rt_fcmp,0x7d6:0x19ce compare two floats -> flags
+0xd09e,rt_cint,0x7d6:0x273e float<->int convert
+0xcbdf,rt_arridx,0x7d6:0x227f array element address
+0xb8c2,rt_print,0x7d6:0xf62 print string desc[bx] at pos dx
+0xb8f8,rt_strcat,0x7d6:0xf98 string concat
+# --- key DGROUP variables ---
+DS:0x00aa,FAC,floating accumulator (single precision, 4 bytes)
+DS:0x0c3e,flag_weapon,has-weapon flag (float, nonzero=true)
+DS:0x0c4e,flag_helmet,has-helmet flag (float, nonzero=true)
+DS:0x1048,var_rnd,combat: stores RND result
