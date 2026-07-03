@@ -83,6 +83,45 @@ LAMP → dungeon → winding passage, WAVE WAND reveals secret passage → get S
 courtyard, WAVE SCEPTER at gate → escape. Traps (drown) unless NECKLACE worn.
 Music: intro + harp tune stored as BASIC PLAY strings (~0x0fd05, 0x10620).
 
+## Disassembly (Ph3) — compiled BASIC internals
+Full 16-bit disassembly toolchain in `tools/` (capstone-backed decode; all
+analysis/annotation is ours). Key structural findings:
+
+- **MZ image**: header 0x2c00 (704 para, 2726 relocs). Load module 0x2c00..0x11c56.
+  Entry CS:IP 0000:001a → file 0x2c1a.
+- **BASIC runtime** lives in far segment **0x7d6**; every `lcall 0x7d6:xxxx` is a
+  library routine. Program startup = `lcall 0xe78:0` at entry.
+- **DGROUP file base B = 0xdd00** (file offset of DS:0000). Established by aligning
+  inline string descriptors with their text.
+- **String constants**: stored as `[len:u16][ptr:u16][text]`; `ptr = (D+4)-B`
+  points to the text right after the 4-byte descriptor. Code prints a string by
+  loading the *descriptor's* DS offset into bx/ax/dx before a runtime call
+  (`mov bx,0x14fc` → "You struck"). 424 descriptors mapped by `tools/strdb.py`.
+- Strings/DATA are **not** referenced by direct text-offset immediates (so naive
+  xref of a text offset finds nothing — must xref the descriptor offset). See
+  dead_ends.md.
+
+### Combat routine @ 0x4d80 (`combat_hit`)
+- `0x4dd5` `lcall 0x7d6:0x26aa` then `jae` → decides **struck** (0x4ddf) vs
+  **killed** (0x4e14). Compares a per-monster counter/strength against a value.
+- Struck → "You struck the <name>!"; Killed → "You Killed the <name>!" + "Dead",
+  then updates in-memory arrays at DS:0xe1a / DS:0xeee (stride-4 monster records).
+- Exact damage math is a runtime-computed value → best pinned with the scriptable
+  emulator (Ph5.5) or by identifying runtime routine 0x26aa's semantics.
+
+### Runtime routines seen (to identify)
+`0xf62` print-string-at?, `0xf98` string concat (builds "the <name>!"),
+`0x10a6` array/var assign, `0x10a3`, `0x189f`, `0x175a/0x1767`, `0x227f`,
+`0x2809`, `0x273e`, `0x26aa` compare. Identifying these unlocks all logic.
+
+## Next Tasks
+### RE Investigation
+- [ ] Identify runtime routine 0x26aa (the struck/killed comparator) + inputs
+- [ ] Locate command dispatcher (parser) — xref verb descriptors (QUIT/LOOK/...)
+- [ ] Find score routine (xref "Your Score"/"PERFECT" descriptors) → 13th treasure
+- [ ] Decide: build Ph5.5 scriptable emulator to extract combat/score formulas
+      exactly and serve as the Rust-port validation oracle
+
 ## Port status
 - [x] Decode CASTLE.RAN room/exit format
 - [ ] Extract all 83 rooms into a Rust data module

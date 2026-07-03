@@ -1,0 +1,13 @@
+# offset,name,comment  — file offsets (0x..) or DS-relative (DS:0x..)
+0x2c1a,_entry,program entry (CS:IP 0000:001a)
+0x11021,dt_items,item DATA table (room,name,glyph,row,col)
+0x11258,dt_monsters,monster DATA table (+strength)
+# --- runtime (BASIC library, far segment 0x7d6) ---
+0x0e78,B$START,runtime startup (lcall 0xe78:0 at entry)
+# --- game logic ---
+0x4d80,combat_hit,combat: struck-vs-killed resolution + messages
+0x4dea,combat_struck_msg,prints "You struck the <monster>!"
+0x4e14,combat_killed_msg,prints "You Killed the <monster>!" + "Dead"
+# --- DGROUP arrays (DS-relative, in-memory game state) ---
+DS:0x0e1a,arr_monster_a,stride-4 monster/state array
+DS:0x0eee,arr_monster_b,stride-4 monster/state array
