@@ -43,6 +43,46 @@ Welcome Hall (`N7S2E5W4`).
 - Win: assemble key+necklace+wand+lamp → dungeon → winding passage → WAVE WAND →
   get Scepter → courtyard → wave scepter at gate to escape.
 
+## CASTLE.EXE contents (compiled BASIC — DATA kept as readable ASCII)
+The compiler stored `DATA` statements verbatim. Everything below is extracted
+byte-accurately (see `docs/strings.txt` for the full string catalog).
+
+### Item / monster DATA table (~0x11021)
+Format (comma-separated ASCII):
+- **Item:** `<room>,"<NAME>",<glyph>,<row>,<col>`
+  - `room > 100` ⇒ *concealed on furniture*; real room = `room - 100`, and the two
+    trailing numbers are furniture draw-chars, **not** a position.
+  - `glyph` / draw chars are CP437 codes. `row` 0-17, `col` 0-23 (a couple are
+    1-based / on a border; place onto nearest floor when porting).
+- **Monster:** `<room>,"<NAME>",<glyph>,<row>,<col>,<strength>`
+
+Items (21): LAMP r17, HARP r65, MAGIC WAND r24, SWORD r12, CRYSTAL BALL r66
+(reveal via LOOK MIRROR), HELMET r22, HOLY CROSS r37, DIAMOND r57 (behind fairy),
+SILVER BARS r26, RUBYS r60, JADE FIGURINE r29 (behind vampire), SCEPTER r83,
+HOURGLASS r20, GOLDBAR r74 (maze), FANCY GOBLET r8, CROWN r14 (throne).
+Concealed-on-furniture: NECKLACE r19 (king statue), BOOK r58 (library shelves),
+KEY r56 (study desk), EYE GLASSES r40 (yellow room), WINE FLASK r10 (chef desk),
+LARGE GEM r18 (garden fountain).
+
+Monsters (10): UGLY OGRE r4 & r21 (str80), ANGRY DEMON r14 & r24 (str120),
+BIG SPIDER r73 (str80), SMALL SPIDER r70 (str40), BAT r68 (str10), SNAKE r17
+(str60), VAMPIRE r28 (str1, blocks passage — SHOW CROSS), FAIRY r0/dynamic (str1,
+blocks passage — PLAY HARP). All rooms cross-checked against descriptions ✔.
+
+### Verbs (parser vocabulary, ~0x0ef00)
+QUIT, LOOK, SEARCH, EXAMINE, DROP, THROW, FILL, TAKE/GET, WEAR, PLAY, WAVE, RUB,
+CLEAN, OPEN, UNLOCK, CLOSE, LOCK, DRINK, READ, JUMP, SLEEP, POUR, CLIMB, KILL,
+SHOW, SAVE, LOAD, INVENTORY, FIND, PET. Nouns include furniture: TABLE, DESK,
+BEDS, SHELF/SHELVES, THRONE, FOUNTAIN, STATUE, BARREL(S), CHAIN(S), WALL, ROOF,
+FLOOR, CEILING, ARCHWAY(S), GARDEN, STAIRS, BALCONY, GATE, DOOR, MIRROR, BOOK, etc.
+
+### Scoring / win
+Perfect score 1550; high score persisted in CASTLE.RAN trailing record ("750").
+Win: read book (needs EYE GLASSES) → "Wave Scepter"; assemble KEY+NECKLACE+WAND+
+LAMP → dungeon → winding passage, WAVE WAND reveals secret passage → get SCEPTER →
+courtyard, WAVE SCEPTER at gate → escape. Traps (drown) unless NECKLACE worn.
+Music: intro + harp tune stored as BASIC PLAY strings (~0x0fd05, 0x10620).
+
 ## Port status
 - [x] Decode CASTLE.RAN room/exit format
 - [ ] Extract all 83 rooms into a Rust data module

@@ -1,0 +1,495 @@
+# Castle Adventure — game strings extracted from CASTLE.EXE
+# (verbs, response messages, DATA tables, music). offset  text
+
+  e724  PQRWS
+  e75e  [_ZYX
+  e924  Jt?
+  e9d9  GJx1
+  e9f9  GMx
+  eaec  sG&
+  eb01  s2&
+  eb05  =G&
+  ebc0  ~>s
+  ebcc  h>s
+  ebd1  G>;
+  ec1f  PSV
+  ec62  ^[X
+  ed58  CASTLE.RAN
+  edd2  There is a puff
+  ede6  of smoke & you
+  edf8  appear in the
+  ee0a  Sorcerers room!P
+  eede  It's too dark
+  eef0  to go that way!
+  ef08  INV
+  ef10  QUIT
+  ef18  You've ended the game!
+  ef32  LOOK
+  ef3a  SEARCH
+  ef44  EXAMINE
+  ef50  DROP
+  ef58  THROW
+  ef62  FILL
+  ef6a  FLASK
+  ef74  GET
+  ef7c  WINE
+  ef84  WATER
+  ef8e  TAKE
+  ef96  WEAR
+  ef9e  PLAY
+  efa6  WAVE
+  efae  RUBV
+  efb6  CLEAN
+  efc0  SAY
+  efc8  OPEN
+  efd0  UNLOCK
+  efda  CLOSE
+  efe4  LOCK
+  efec  DRINK
+  eff6  EAT
+  effe   I'm not
+  f00a   hungry!
+  f016  READ
+  f01e  JUMP
+  f026  LEEP
+  f02e  POUR
+  f036  CLIMBG
+  f040  I don't need
+  f050  to climb.
+  f062  MIRROR
+  f06c   The wicked,
+  f07c  witch never?
+  f08c  lived here!!
+  f09c  PET
+  f0a4  KILL
+  f0ac  SHOW
+  f0b4  SAVE
+  f0bc  LOAD
+  f0c4  What???
+  f0d4         
+  f0e8  The Door is
+  f0f8  locked.
+  f108  The Gate is
+  f118  The Vampire
+  f128  is blocking%
+  f138  your way. He
+  f148  can't be hurt.
+  f15e  The Fairy
+  f170   Can't carry
+  f180   any more!
+  f196  The 
+  f19e  Struck you!
+  f1b2  has Killed you!
+  f1c6  The Helmet
+  f1d4  helped.
+  f1e0  You have noh
+  f1f0  Weapon!
+  f200  You struck
+  f20e  the 
+  f21c  You Killed
+  f22a  Dead 
+  f234  TABLE
+  f23e  DESK
+  f246  BED
+  f24e  BEDS
+  f256  SHELF
+  f260  SHELVES
+  f26c  THRONE
+  f276  FOUNTAIN
+  f282  STATUE
+  f28c  BARREL
+  f296  BARRELS
+  f2a2  CHAIN
+  f2ac  CHAINS
+  f2b6  WALLS(
+  f2c0  WALL
+  f2c8  ROOF
+  f2d0  FLOORM
+  f2da  CEILINGZ
+  f2e6  ARCHWAYi
+  f2f2  ARCHWAYS
+  f2fe  GARDEN
+  f308  GARDENS
+  f314  STAIRS
+  f31e  STAIR
+  f328  STAIRCASE
+  f336  BALCONY
+  f342  GATE
+  f34a   It looks
+  f358   very Strong.
+  f36a  DOOR
+  f372  I can't see
+  f38e  and I don'tD
+  f39e  have a
+  f3a8  looks Mean!
+  f3b8  looks Dead!
+  f3c8   The 
+  f3d2   looks pretty
+  f3e4   but unhappy.
+  f3f6   You Don't
+  f404   Have it!
+  f412   It's lit
+  f420   Magically
+  f42e   On the back
+  f43e   it says:
+  f44c  Protection from
+  f460  Traps.
+  f46a   It is titled 
+  f47c    `The Gate'
+  f48c   Magical!
+  f49a   Sharp!
+  f4a6   It looks Old!
+  f4b8   They're
+  f4c4   Bifocals
+  f4d6   You see a man
+  f4e8  in a winding
+  f4f8  passage,waving
+  f50a  a Wand.
+  f516  In the Cyrstal
+  f528  Ball....
+  f534   Tough!
+  f540   It's empty.
+  f550   It's filled
+  f560   with water.
+  f570   It's made ofw
+  f582   Gold!
+  f58c   Expensive!
+  f59c   They look
+  f5aa   Stone.
+  f5ba   It's covered
+  f5cc   with Blood!
+  f5dc   I don't see
+  f5ec   a Table.
+  f5fe   There is a<
+  f60e   Wine FlaskO
+  f61e   on top.
+  f62e   Pair of Eye
+  f63e   Glasses on
+  f64e   Top.r
+  f660   Key on top
+  f670   It's made
+  f67e   of Wood.
+  f68c   a desk!
+  f69c   They're Red.
+  f6b2   They're Blue.
+  f6c4   They're Old.
+  f6d6   It's Old.
+  f6e4   It's Red.
+  f6f2   It's Blue.
+  f706   It's Purple.{
+  f718   It's Yellow.
+  f72a   any Beds.
+  f738   a Bed.
+  f74c  There's a book
+  f75e  on it.
+  f768  on one.
+  f778   They're madek
+  f78a   of wood."
+  f798   one.
+  f7a2   any.
+  f7ac   The Staircase
+  f7be   leads up.
+  f7cc   leads down.
+  f7dc   leads both
+  f7ec   up & Down.
+  f7fc   any stairs!
+  f80c   a staircase!
+  f81e   A throne!
+  f82c   The throne is
+  f83e   made of stone.
+  f852   A fountain!
+  f862  The fountain
+  f872  is filled
+  f880  with water.But
+  f892  you can't see
+  f8a4  In it.
+  f8ae   A Statue!
+  f8c0   The statue is
+  f8d2   wearing a
+  f8e0   Necklace
+  f8ee   The Statue
+  f8fe   looks like
+  f90e   The King!
+  f91c   A Mirror!
+  f92a   any Barrels!
+  f93c   a Barrel!
+  f94a   Old!
+  f954   any Chains!
+  f964   a Chain!
+  f976  The Wall Says:
+  f988  Kevin Bales
+  f998  was Here!
+  f9a6  The walls are 
+  f9b8  many Colors!
+  f9c8  are made of|
+  f9d8  Gray Stone.
+  f9ec   I Don't see
+  f9fc   A Garden!
+  fa0e  The Garden
+  fa1c  Has A Fountain
+  fa2e  in the middle.
+  fa40   BIG Gem in 
+  fa50   the GardenF
+  fa60   Fountain!
+  fa6e  I don't seek
+  fa7e  a Balcony!
+  fa8c  The balcony is
+  fa9e  made of stone.
+  fab0  You don't have
+  fac2   Done.
+  facc   Something is{
+  fade   in the way!
+  faee  BLOOD
+  faf8  Yuc!!
+  fb02   Connected to
+  fb14   the wall.
+  fb22  I don't think
+  fb34  that would be-
+  fb46  very safe!
+  fb54  Impossible!!
+  fb64  are too heavy!
+  fb76  see any!
+  fb82   Get it
+  fb8e   Yourself!
+  fb9c   You already
+  fbac   have it!
+  fbba   a 
+  fbc2   I can't
+  fbce   reach it!
+  fbdc  Done.
+  fbe6   The Barrels
+  fbf6   are empty.
+  fc06  a Container!
+  fc16  The flask is
+  fc26  full!
+  fc38  - Inventory -
+  fc4a     Nothing.
+  fc5a   You don't
+  fc68  Ok.
+  fc70  I'm wearing it.
+  fc84   The crown is%
+  fc96   too Heavy!
+  fca6   Ok.
+  fcae   I'm wearing
+  fcbe   them.
+  fcc8  That could be{
+  fcda  Difficult!
+  fce8  makes Horrible
+  fcfa  music!!
+  fd05   MB O3 L24 C D E F# G# A# O4 C O3 A# G# F# E D C6
+  fd38  : The Harp makes
+  fd4a  L Beautiful
+  fd58  Z Music!
+  fd62  d The fairy4
+  fd70  r likes the musicE
+  fd85   and leaves!
+  fd99   The vampire=
+  fda9   sees the holyP
+  fdbb   cross ande
+  fdc9   disappears!
+  fdd9   You look awful
+  fdeb   Silly waving
+  fdfb   that 
+  fe05  !As you wave the
+  fe19  !....
+  fe20  "!  Nothing
+  fe2e  0!  Happens!
+  fe46  H!  There is a
+  fe56  X!*Puff* of smoke3
+  fe6a  l!Revealing aJ
+  fe7a  |!Secret passage!
+  fe8f  !    
+  fe97  !scepter...
+  fea5  !The Gate opens
+  feb7  !by itself!
+  fec5  ! There's no
+  fed5  ! Genii in this
+  fee7  ! Lamp!
+  fef1  !is cleaner now.
+  ff05  "looks at you
+  ff15  "Funny!
+  ff1e   " have a Key!
+  ff2e  0" a Gate!
+  ff3a  <" The Gate
+  ff48  J" is locked
+  ff56  X" Magically.
+  ff66  h" is already\
+  ff76  x" locked!
+  ff83  "a door!
+  ff93  "  
+  ff9d  "BOOK
+  ffa5  " You can't
+  ffb3  " read That!
+  ffc3  " have a book!
+  ffd5  " You can't see
+  ffe7  " well enough.3
+  fff9  " It's allH
+ 10007  # Blurry.
+ 10013  #The book reads:i
+ 10026  (#  Wave Scepter
+ 10038  :#DOWN
+ 10044  F# I don't think
+ 10056  X# it's safe toS
+ 10068  j# Jump here!
+ 10078  z#I Jumped.
+ 10087  #This is boring.
+ 100a7  #You have sprung
+ 100bb  #a Trap!! The
+ 100cb  #room has filled
+ 100df  #with water and
+ 100f1  #you drowned!
+ 10105  $any 
+ 1010d  $That was good!
+ 1011e   $I feel much
+ 1012e  0$better now!
+ 1013e  @$That was good.
+ 10150  R$ have any.
+ 1015e  `$You don't
+ 1016c  n$have any.
+ 1017a  |$You pour the
+ 1018b  $water & it
+ 10199  $spills on/
+ 101a7  $the ground.
+ 101b7  $The goblet had
+ 101c9  $a hole in it!
+ 101db  $advisable!
+ 101e9  $I can't pet
+ 101f9  $Do it yourself!
+ 1020d  %I can't kill
+ 1021d  %I don't have
+ 1022c  .%.
+ 10232  4%There's not
+ 10242  D%anyone to
+ 10250  R%show it to!
+ 10260  b%Writing on the
+ 10272  t%wall says...
+ 10283  % No high score
+ 10295  % Game Saved
+ 102a5  % There is no
+ 102b5  % file named
+ 102c9  %Press any key to continue
+ 102e7  %You're have failed to Escape!
+ 1030d  &You've Escaped the Castle!$
+ 1032a  ,&You have collected these Treasues...
+ 10352  T&NONE$
+ 1035a  \&You have killed these Monsters......
+ 10383  &Your Score:
+ 10393  &MFT200O2L12DGBO3D4O2B4G4GABO3CO2BAGABO3C4
+ 103c1  &MFT200O2L12DF#AO3C4O2A4D4F#GABAGF#AF#G4
+ 103f1  &    PERFECT!
+ 10401  '   (1550 is perfect)
+ 10419  ' - Press any key -
+ 1042e  0'Play Again (Y/N)?  
+ 10446  H'Y
+ 1044c  N'y
+ 10452  T'Loading...
+ 10460  b'You have made the High Score!
+ 10483  '          
+ 10491  'Enter Your Name - 
+ 104a7  '           Castle Adventure
+ 104c7  '    
+ 104d3                   
+ 104ef  '    
+ 104fb                   
+ 10517  (     
+ 10522                     
+ 1053c  >(     
+ 10562  d(     
+ 10589  (       
+ 105ad  (       
+ 105d1  (       
+ 105f5  (_______________________________________
+ 10620  ")MF MS T200 P1
+ 10632  4)MF MS T200 O2 L12 D D D G2 P4
+ 10654  V)L12 D D D G2 P4
+ 10668  j)L12 D D D L8 G D G B A G A B O3 C2 P3
+ 10693  )O2 L12 D D D L8 G D G B A G O3 C O2 A G2%
+ 106bf  )  P - to play    I - for instructions
+ 106f5  )   You are trapped in a deserted Castle
+ 10720  "*and you must escape. It is rumored that
+ 1074c  N*the  castle is  full of treasures.  Can
+ 10778  z*you find them all?                     
+ 107a5  * Use the cursor keypad to move your man
+ 107d1  *around the rooms.  To pick up a visible
+ 107fd  *item,  just run into it.  To pick up an
+ 10828  *+item not displayed  on  the screen, use
+ 10854  V+the command  GET.  To  attack  monsters
+ 10881  +just  run  into  them,  but only if you
+ 108ad  +have a weapon.The computer accepts most
+ 108d9  +two word commands. There are 83 rooms &
+ 10905  ,13 treasures.  To  see the High Score ,
+ 10930  2,look at the wall in the courtyard.     
+ 1095c  ^, one hint:Look at everything carefully!
+ 10989  , To save a game type   SAVE filename 
+ 109b3  , To load a game type   LOAD filename 
+ 109dd  ,     
+ 10a26  (-     
+ 10a2e                      
+ 10a56                        
+ 10a70  r-     
+ 10a78                      
+ 10a8d    FREEWARE GAMES  
+ 10aa0                        
+ 10abb  -     
+ 10ac2                      
+ 10aea                        
+ 10b05  .     
+ 10b0c                     User Supported Software                    
+ 10b4e  P.     
+ 10b56                                                                
+ 10b99  .     
+ 10ba0                        CASTLE ADVENTURE                        
+ 10be3  .     
+ 10bea         You are  encouraged to share  this  program with other 
+ 10c2c  ./     
+ 10c34    users on the conditions that the program is not distributed 
+ 10c76  x/     
+ 10c7e    in modified form, that no fee or consideration  is  charged 
+ 10cc1  /     
+ 10cc8    and that this notice is not bypassed or removed. If you are 
+ 10d0b  0     
+ 10d12    using this program and finding if enjoyable , or  of  value 
+ 10d54  V0     
+ 10d5c    then your contribution ( $10 suggested )  will  be  greatly 
+ 10d9f  0     
+ 10da6    appreciated.                                                
+ 10de9  0     
+ 10df0               FREEWARE GAMES: written by Kevin Bales           
+ 10e32  41     
+ 10e3a                               1250 Lindenwood Lane             
+ 10e7c  ~1     
+ 10e84                               Atlanta,Georgia 30319            
+ 10ec7  1     
+ 10ece                               Phone# (404) 321-3841            
+ 10f11  2     
+ 10f5a  \2Press any key to continue...!
+ 10f7a  |2UNRECOVERABLE ERROR! GET NEW COPY
+ 10fa1  2You are missing the file CASTLE.RAN
+ 10fc9  2Call Kevin Bales at 321-3841 for#
+ 10fed  2 a copy of this required data file.
+ 11021  q 17,"LAMP",6,14,19,65,"HARP",14,8,16
+ 11048  q 119,"NECKLACE",21,196,179,158,"BOOK",22,219,219
+ 1107b  q 24,"MAGIC WAND",45,9,4,12,"SWORD",197,5,11
+ 110a9  q 156,"KEY",231,196,179,140,"EYE GLASSES",236,196,179
+ 110e0  q 66,"CRYSTAL BALL",248,13,10,22,"HELMET",155,5,12
+ 11114  q 110,"WINE FLASK",33,196,179,37,"HOLY CROSS",116,13,15
+ 1114d  q 57,"DIAMOND",4,10,13
+ 11165  q 26,"SILVER BARS",240,8,7
+ 11181  q 60,"RUBYS",58,16,4
+ 11197  q 29,"JADE FIGURINE",157,10,13
+ 111b7  q 83,"SCEPTER",225,10,12
+ 111d1  q 20,"HOURGLASS",232,14,6
+ 111ec  q 118,"LARGE GEM",233,196,179
+ 1120b  q 74,"GOLDBAR",254,14,23
+ 11225  q 8,"FANCY GOBLET",230,14,6
+ 11242  q 14,"CROWN",127,5,9
+ 11258  q 4,"UGLY OGRE",1,9,13,80
+ 11273  q 21,"UGLY OGRE",1,12,12,80
+ 11290  q 14,"ANGRY DEMON",2,7,13,120
+ 112af  q 24,"ANGRY DEMON",2,10,6,120
+ 112ce  q 73,"BIG SPIDER",15,14,18,80
+ 112ed  q 70,"SMALL SPIDER",42,5,17,40
+ 1130d  q 68,"BAT",40,7,18,10
+ 11324  q 17,"SNAKE",235,14,17,60
+ 1133f  q 28,"VAMPIRE",5,10,24,1
+ 11359  q 0,"FAIRY",246,0,0,1

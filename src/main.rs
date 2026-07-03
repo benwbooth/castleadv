@@ -1,4 +1,5 @@
 mod cp437;
+mod data;
 mod game;
 mod rooms;
 mod terminal;
