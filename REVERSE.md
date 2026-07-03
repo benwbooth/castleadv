@@ -137,13 +137,24 @@ MS Binary Format single precision (4 bytes, implicit-bit mantissa, exp @ byte 3)
 - TODO: trace exact arithmetic (RND*170 → damage vs monster HP) — the FAC
   dataflow across ~5 float routines. Ingredients known; constants pending.
 
+### Scoring / endgame @ 0x9303 (decoded)
+- Win → prints "You've Escaped the Castle!", then two loops list collected
+  **treasures** (0x933d) and killed **monsters** (0x9447) by iterating object
+  arrays (collected-flags DS:0xeee, names DS:0xea2), then **show_score** (0x94c4).
+- **Score var = DS:0xfda** (single float). **Perfect = 1550.0** (DS:0x26ea, verified).
+  score==1550 → "PERFECT!"; score<1550 → "(1550 is perfect)".
+- Victory jingles are BASIC PLAY strings @DS:0x2690 / 0x26be.
+
 ## Next Tasks
 ### RE Investigation
-- [ ] Identify runtime routine 0x26aa (the struck/killed comparator) + inputs
-- [ ] Locate command dispatcher (parser) — xref verb descriptors (QUIT/LOOK/...)
-- [ ] Find score routine (xref "Your Score"/"PERFECT" descriptors) → 13th treasure
-- [ ] Decide: build Ph5.5 scriptable emulator to extract combat/score formulas
-      exactly and serve as the Rust-port validation oracle
+- [x] Identify runtime routines (RND, float ops, print, LOCATE, array-index)
+- [x] Find score routine + perfect constant (1550 @DS:0xfda / DS:0x26ea)
+- [ ] Find where DS:0xfda (score) is WRITTEN → per-treasure / per-kill point values
+- [ ] Determine the 13 treasures (treasure flag array / object index range; list
+      loop starts at idx 20 @DS:0x25c2)
+- [ ] Locate main loop + keyboard input + two-word parser + verb dispatch
+- [ ] Trace exact combat damage arithmetic (FAC dataflow; threshold 50.0) — the
+      one item where static analysis is least certain (candidate for emulator)
 
 ## Port status
 - [x] Decode CASTLE.RAN room/exit format

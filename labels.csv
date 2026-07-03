@@ -26,3 +26,18 @@ DS:0x00aa,FAC,floating accumulator (single precision, 4 bytes)
 DS:0x0c3e,flag_weapon,has-weapon flag (float, nonzero=true)
 DS:0x0c4e,flag_helmet,has-helmet flag (float, nonzero=true)
 DS:0x1048,var_rnd,combat: stores RND result
+# --- scoring / endgame ---
+0x9303,endgame_win,"You've Escaped" + treasure/monster lists + score
+0x933d,list_treasures,loop: print collected treasures
+0x9447,list_monsters,loop: print killed monsters
+0x94c4,show_score,print "Your Score:" + score value + PERFECT check
+DS:0x0fda,var_score,current score (single float)
+DS:0x26ea,const_perfect,perfect score = 1550.0
+DS:0x14f8,const_combat50,combat threshold 50.0
+DS:0x0eee,arr_collected,object collected/state flags (stride 4)
+DS:0x0ea2,arr_names,object name string descriptors (stride 4)
+DS:0x0f32,var_listidx,treasure/monster list loop index
+# --- runtime: cursor + number formatting ---
+0xb95d,rt_locate_row,0x7d6:0xffd LOCATE row
+0xb977,rt_locate_col,0x7d6:0x1017 LOCATE col
+0xbfca,rt_num2str,0x7d6:0x2d6a number -> string for print
