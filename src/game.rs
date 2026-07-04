@@ -235,12 +235,29 @@ impl Game {
         }
     }
 
+    /// First cell in the current room holding `ch`, if any.
+    fn find_cell(&self, ch: char) -> Option<(usize, usize)> {
+        let cells = &self.rooms[self.current].cells;
+        (0..ROOM_H)
+            .flat_map(|r| (0..ROOM_W).map(move |c| (r, c)))
+            .find(|&(r, c)| cells[r * ROOM_W + c] == ch)
+    }
+
     fn take_stairs(&mut self, up: bool) -> StepFx {
         let dest = if up { self.room().up } else { self.room().down };
         match dest {
             Some(d) => {
                 self.current = d;
-                let (r, c) = self.nearest_floor(ROOM_H / 2, ROOM_W / 2).unwrap_or((ROOM_H / 2, ROOM_W / 2));
+                // Arrive at the reciprocal staircase: going up you emerge from
+                // the destination's DOWN stair (the one leading back down), going
+                // down from its UP stair. This keeps you inside the room instead
+                // of on the empty half of the screen below/beside it.
+                let want = if up { rooms::STAIR_DOWN } else { rooms::STAIR_UP };
+                let target = self
+                    .find_cell(want)
+                    .or_else(|| self.find_cell(if up { rooms::STAIR_UP } else { rooms::STAIR_DOWN }))
+                    .unwrap_or((ROOM_H / 2, ROOM_W / 2));
+                let (r, c) = self.nearest_floor(target.0, target.1).unwrap_or(target);
                 self.prow = r;
                 self.pcol = c;
                 self.message = self.room().description.clone();
@@ -983,6 +1000,19 @@ mod movement_tests {
         let has_nonfloor = (0..ROOM_W).any(|c| !g.rooms[0].is_floor(gate_row, c)
             && g.rooms[0].cell2(gate_row, c) != ' ');
         assert!(has_nonfloor, "gate row should contain blocking cells");
+    }
+
+    #[test]
+    fn stairs_land_at_reciprocal_staircase() {
+        // Room 31 (idx 30) descends to room 15 (idx 14). Room 15's walls fill
+        // only rows 0..8; you must land by its UP stair (row 6), not the empty
+        // lower half where nearest_floor(center) used to drop you.
+        let mut g = game();
+        g.current = 30;
+        let fx = g.take_stairs(false);
+        assert!(matches!(fx, StepFx::Changed));
+        assert_eq!(g.current, 14);
+        assert!(g.prow <= 8, "landed at row {} — outside the room", g.prow);
     }
 
     #[test]
