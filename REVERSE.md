@@ -185,7 +185,26 @@ Full vocabulary (171 strcmp sites mapped by tools/find_strcmp.py):
 - [ ] Trace exact combat damage arithmetic (FAC dataflow; threshold 50.0) — the
       one item where static analysis is least certain (candidate for emulator)
 
-## Decision: numerics approximated (per user)
+## Score/combat numerics — RESOLVED (were NOT irreconcilable)
+The earlier "statically irreconcilable" call was wrong (two tracing errors; see
+dead_ends.md). MBF (Microsoft Binary Format, 4-byte float) is deterministic and
+fully analyzable. Confirmed from the endgame disassembly:
+- **Base score = 100** (`var[0x1048]=100.0`, copied into the score var 0xfda at
+  win @0x9161). The SAME constant 100 is combat's damage scale — no contradiction.
+- **Monster kills award 0 points** — the endgame monster loop (0x9447) lists them
+  but never adds to 0xfda. Only items score.
+- Items score via MBF float **adds** of `+100` (0x1048, loop @0x93d9) and `+50`
+  (0x14f8, loops @0x91b8/0x923c); a full clear sums to **1550** (perfect).
+- Routine family `0x1767/0x1772` = float **ADD** (shared core 0xc0d2 aligns
+  exponents); the real MULTIPLY is `0x189f` (adds exponents). RND = LCG @0x2809.
+- **Combat damage/ram = INT(RND*100)+1 = 1..100** (0x189f multiply → 0x273e CINT
+  → +1). The Rust port already matched this.
+Remaining (minor): the exact per-item +100 vs +50 assignment across the 3 scoring
+loops depends on the runtime object-index→item mapping (items 9-12 unresolved).
+The port uses base 100 + even treasure split (perfect=1550); modders can set exact
+per-item points once that mapping is nailed.
+
+## (Historical) Decision: numerics approximated (per user)
 Static disassembly decoded ALL structure (map, items, monsters, vocabulary,
 8-dir movement, parser, combat/score control flow, messages). The two
 runtime-computed numerics — per-ram combat damage and per-treasure score points —

@@ -46,3 +46,18 @@ at each point, which only execution reveals. CONCLUSION: the exact damage & scor
 numbers cannot be pinned by static reading; needs the Ph5.5 emulator (run combat
 and a winning game, read 0x1048/0xfda) OR accept: damage≈RND*100, monster HP=str,
 score model tuned to perfect=1550. STOP further static grinding on these numerics.
+
+### CORRECTION — the combat/score numerics ARE statically resolvable (later session)
+The earlier "irreconcilable" conclusion was WRONG — it was two tracing errors, not
+a real limit. MBF (Microsoft Binary Format, 4-byte float) is fully deterministic.
+1. Mislabeled the 0x1767/0x1772 family as MULTIPLY. Their shared core (0xc0d2)
+   does `cmp ch,ah` to ALIGN exponents => it's floating ADD/SUBTRACT. Proof: the
+   endgame loop increments its index via `di=0x1040(1.0); si=0x1e(idx); 0x1772;
+   store` = idx+1. (The real MULTIPLY is the separate routine 0x189f @0xc1ff,
+   which ADDS exponents.)
+2. Read the win's `score(0xfda) = var[0x1048]` as the FINAL score. It's the BASE:
+   0x1048 = 100.0, copied to the score on win, then the endgame loops ADD points.
+Recovered: base score = 100; treasure display loop (0x93d9) adds +100 per
+collected treasure; two other endgame loops (0x91b8, 0x923c) add +50 (0x14f8=50.0)
+per qualifying object; combat damage = CINT(RND*100) (0x189f multiply was right).
+Exact perfect-score breakdown just needs tracing the 2-3 loops' bounds/conditions.

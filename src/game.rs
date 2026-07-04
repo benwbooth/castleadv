@@ -1,7 +1,12 @@
 //! Core game state and rules, reconstructed from the CASTLE.EXE disassembly
 //! (see REVERSE.md). Movement is 8-directional; items/monsters come from the
-//! authentic DATA tables in `data.rs`. Combat/score numerics are approximated
-//! to the decoded constants (perfect score 1550).
+//! authentic DATA tables in `data.rs`.
+//!
+//! Score model (confirmed from the endgame disassembly, @0x9161-0x94c4):
+//! start at BASE_SCORE=100 (var[0x1048]); monster kills award nothing; collected
+//! items add up to the rest, hitting 1550 on a full clear. The original assigns
+//! +100/+50 per item via MBF float adds; we spread it evenly over the treasures.
+//! Combat damage per ram = INT(RND*100)+1 (1..100), matching the disassembly.
 
 use crate::data::{ItemDef, MonsterDef};
 use crate::rooms::{Dir, Room, ROOM_H, ROOM_W, WALL};
@@ -9,6 +14,11 @@ use crate::rooms::{Dir, Room, ROOM_H, ROOM_W, WALL};
 pub const PLAYER_GLYPH: char = '☺'; // CP437 0x01, the "little guy"
 pub const PERFECT_SCORE: i32 = 1550;
 pub const PLAYER_MAX_HP: i32 = 100;
+/// Starting score — the base `var[0x1048]=100.0` copied into the score var at
+/// the win (CASTLE.EXE @0x9161). Confirmed from the disassembly. Monsters add
+/// nothing (the endgame monster loop lists but never adds to the score var);
+/// only collected items score, via +50/+100 float adds, summing to 1550.
+pub const BASE_SCORE: i32 = 100;
 
 // Puzzle geography (0-based room indices), from the map topology in REVERSE.md.
 const COURTYARD: usize = 0;
@@ -54,6 +64,7 @@ pub struct Game {
     pub hp: i32,
     pub score: i32,
     pub treasure_pts: i32, // points per treasure (tuned so perfect = 1550)
+    treasure_bonus: i32,   // one-time remainder so a full clear is exactly 1550
     pub items: Vec<ItemState>,
     pub monsters: Vec<MonsterState>,
     pub message: String,
@@ -84,10 +95,14 @@ impl Game {
             })
             .collect();
 
-        // Points per treasure so that all treasures + all monster kills = 1550.
-        let mon_total: i32 = monster_defs.iter().filter(|m| !m.blocker).map(|m| m.strength).sum();
+        // Score model (confirmed @0x91xx-0x94xx): start at BASE_SCORE (100),
+        // monsters award nothing, collected items add up to the remaining 1450.
+        // The original splits this as +100/+50 per item; here it's spread evenly
+        // over the treasures so a full clear lands exactly on PERFECT_SCORE.
         let n_tr = item_defs.iter().filter(|i| i.treasure).count() as i32;
-        let treasure_pts = if n_tr > 0 { (PERFECT_SCORE - mon_total) / n_tr } else { 0 };
+        let scoreable = PERFECT_SCORE - BASE_SCORE;
+        let treasure_pts = if n_tr > 0 { scoreable / n_tr } else { 0 };
+        let treasure_bonus = if n_tr > 0 { scoreable % n_tr } else { 0 };
 
         let mut g = Game {
             rooms,
@@ -97,8 +112,9 @@ impl Game {
             prow: ROOM_H / 2,
             pcol: ROOM_W / 2,
             hp: PLAYER_MAX_HP,
-            score: 0,
+            score: BASE_SCORE,
             treasure_pts,
+            treasure_bonus,
             items,
             monsters,
             message: String::from("You are trapped in the castle. Find a way to escape!"),
@@ -637,7 +653,7 @@ impl Game {
         let d = &self.item_defs[i];
         self.items[i].loc = Loc::Carried;
         if d.treasure {
-            self.score += self.treasure_pts;
+            self.score += self.treasure_pts + std::mem::take(&mut self.treasure_bonus);
             self.message = format!("You found the {}! (treasure)", d.name);
         } else {
             self.message = format!("You picked up the {}.", d.name);
@@ -656,7 +672,6 @@ impl Game {
         // Copy the def fields we need so we can freely call &mut self methods.
         let name = self.monster_defs[mi].name.clone();
         let blocker = self.monster_defs[mi].blocker;
-        let strength = self.monster_defs[mi].strength;
         if blocker {
             self.message = format!("The {} is blocking your way. It can't be hurt that way!", name);
             return;
@@ -671,7 +686,7 @@ impl Game {
         self.monsters[mi].hp -= dmg;
         if self.monsters[mi].hp <= 0 {
             self.monsters[mi].alive = false;
-            self.score += strength;
+            // Kills are listed at the end but award no score (confirmed @0x9447).
             self.message = format!("You Killed the {}! It falls dead.", name);
         } else if self.has("HELMET") {
             self.message = format!("You struck the {}! (The Helmet protects you.)", name);
@@ -716,11 +731,18 @@ mod tests {
 
     #[test]
     fn perfect_score_reachable() {
-        let g = game();
-        // 12 treasures * treasure_pts + sum(monster strengths) == 1550.
-        let mon: i32 = g.monster_defs.iter().filter(|m| !m.blocker).map(|m| m.strength).sum();
-        let n_tr = g.item_defs.iter().filter(|i| i.treasure).count() as i32;
-        assert_eq!(g.treasure_pts * n_tr + mon, PERFECT_SCORE);
+        // Base 100 + all treasures collected (incl. the one-time remainder) = 1550.
+        let n_tr = { let g = game(); g.item_defs.iter().filter(|i| i.treasure).count() as i32 };
+        let mut g = game();
+        assert_eq!(g.score, BASE_SCORE);
+        for i in 0..g.item_defs.len() {
+            if g.item_defs[i].treasure {
+                g.items[i].found = true;
+                g.pickup(i);
+            }
+        }
+        let _ = n_tr;
+        assert_eq!(g.score, PERFECT_SCORE, "full treasure clear should hit 1550");
     }
 
     #[test]
@@ -728,7 +750,7 @@ mod tests {
         let g = game();
         assert_eq!(g.current, 0);
         assert_eq!(g.hp, PLAYER_MAX_HP);
-        assert_eq!(g.score, 0);
+        assert_eq!(g.score, BASE_SCORE);
         assert!(!g.wall_at(g.prow, g.pcol), "player must start on floor");
     }
 
@@ -788,7 +810,8 @@ mod tests {
             g.attack(bi);
         }
         assert!(!g.monsters[bi].alive, "bat should die");
-        assert!(g.score >= 10, "kill should award strength points");
+        // Kills award no score (confirmed from the disassembly) — still at base.
+        assert_eq!(g.score, BASE_SCORE);
     }
 }
 
