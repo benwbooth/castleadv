@@ -207,10 +207,15 @@ The DATA-read loop @0x2d00 fills the object arrays in DATA order, so object inde
   WAND, SWORD, KEY, EYE GLASSES. (8×100 = 800)
 - **Loop @0x91b8** (objects 13-22): +50 each — the 10 treasures DIAMOND, SILVER
   BARS, RUBYS, JADE, SCEPTER, HOURGLASS, LARGE GEM, GOLDBAR, GOBLET, CROWN. (10×50 = 500)
-- **3 bonus flags** @0x9214/0x9270/0x92cc: +50 each (150) — among CRYSTAL BALL,
-  HELMET, WINE FLASK, HOLY CROSS (objects 9-12).
-Total: **100 (base) + 800 + 500 + 150 = 1550** ✓. Baked into assets/items.txt as
-a per-item `points` column; the game sums collected items' points. Fully exact.
+- **3 bonus flags** @0x9214/0x9270/0x92cc: +50 each (150). These read
+  `arr[0xc26]` (the item-location array — the GET handler @0x6b6f checks it too)
+  at fixed slots **2, 3, 12** = objects **HARP, NECKLACE, HOLY CROSS** — the three
+  "power" items (harp→fairy, cross→vampire, necklace→traps). Slots: 0xc2e=0xc26+8
+  (obj 2), 0xc32 (obj 3), 0xc56=0xc26+48 (obj 12).
+Total: **100 (base) + 800 + 500 + 150 = 1550** ✓. Final per-item values: HARP &
+NECKLACE 150 (100+50); LAMP/BOOK/WAND/SWORD/KEY/EYE GLASSES 100; HOLY CROSS 50;
+the 10 treasures 50; CRYSTAL BALL/HELMET/WINE FLASK 0. Baked into
+assets/items.txt `points`; the game sums collected items' points. **Fully exact.**
 
 ## (Historical) Decision: numerics approximated (per user)
 Static disassembly decoded ALL structure (map, items, monsters, vocabulary,

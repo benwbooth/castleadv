@@ -4,8 +4,9 @@
 //!
 //! Score model (fully decoded from the endgame loops, @0x9161-0x94c4):
 //! start at BASE_SCORE=100 (var[0x1048]); monster kills award nothing; each
-//! collected item adds its exact `points` (from data.rs: +100 for objects 1-8,
-//! +50 for the treasures and 3 bonus items). A full clear = exactly 1550.
+//! collected item adds its exact `points` (from items.txt): +100 for objects
+//! 1-8, +50 for the 10 treasures, and a +50 "power item" bonus for HARP,
+//! NECKLACE, HOLY CROSS. Full clear = exactly 1550.
 //! Combat damage per ram = INT(RND*100)+1 (1..100), matching the disassembly.
 
 use crate::data::{ItemDef, MonsterDef};

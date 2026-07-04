@@ -53,3 +53,8 @@ DS:0x0fc2,var_dcol,movement col delta (dx)
 DS:0x0f96,var_word1,parsed verb (first word of command)
 DS:0x1062,const_neg1,-1.0
 DS:0x115e,const_zero,0.0
+# --- score bonus flags: arr[0xc26] (item location) at fixed object slots ---
+DS:0x0c26,arr_location,item location array (idx*4); GET handler checks it @0x6b6f
+DS:0x0c2e,bonus_harp,arr_location[2]=HARP; +50 power-item bonus @0x9214
+DS:0x0c32,bonus_necklace,arr_location[3]=NECKLACE; +50 bonus @0x9270
+DS:0x0c56,bonus_holycross,arr_location[12]=HOLY CROSS; +50 bonus @0x92cc

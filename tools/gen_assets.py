@@ -72,15 +72,18 @@ def parse_existing():
     return items, mons
 
 
-# Score value per item, decoded from the endgame scoring loops in CASTLE.EXE:
-#   objects 1-8 (DATA order) add +100 (loop @0x93d9, const 0x1048=100.0)
-#   objects 13-22 (the 10 treasures) add +50 (loop @0x91b8, const 0x14f8=50.0)
-#   3 bonus flags add +50 each (@0x9214/0x9270/0x92cc)
-# base score = 100; a full clear sums to exactly 1550 (PERFECT). See REVERSE.md.
+# Score value per item, fully decoded from the endgame scoring loops in
+# CASTLE.EXE (object index = DATA order; base score 100; full clear = 1550):
+#   +100 : objects 1-8   (loop @0x93d9, const 0x1048=100.0)  = 800
+#   +50  : objects 13-22 (loop @0x91b8, const 0x14f8=50.0)   = 500  (the treasures)
+#   +50  : objects 2,3,12 "power items" HARP/NECKLACE/HOLY CROSS, as arr[0xc26]
+#          slots 2/3/12 checked @0x9214/0x9270/0x92cc          = 150
+# So HARP/NECKLACE get 100+50=150; HOLY CROSS gets 50; CRYSTAL BALL/HELMET/WINE
+# FLASK are in no loop and score 0. See REVERSE.md.
 POINTS = {
-    "LAMP": 100, "HARP": 100, "NECKLACE": 100, "BOOK": 100,
+    "LAMP": 100, "HARP": 150, "NECKLACE": 150, "BOOK": 100,
     "MAGIC WAND": 100, "SWORD": 100, "KEY": 100, "EYE GLASSES": 100,
-    "CRYSTAL BALL": 50, "HELMET": 50, "WINE FLASK": 50, "HOLY CROSS": 0,  # 3 bonuses
+    "CRYSTAL BALL": 0, "HELMET": 0, "WINE FLASK": 0, "HOLY CROSS": 50,
     "DIAMOND": 50, "SILVER BARS": 50, "RUBYS": 50, "JADE FIGURINE": 50,
     "SCEPTER": 50, "HOURGLASS": 50, "LARGE GEM": 50, "GOLDBAR": 50,
     "FANCY GOBLET": 50, "CROWN": 50,
