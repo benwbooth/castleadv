@@ -1,20 +1,20 @@
-//! Parser for CASTLE.RAN — the original random-access room database.
+//! Room model + parser for `assets/maps.txt` (the editable, moddable room data
+//! generated from CASTLE.RAN by tools/gen_assets.py). The game loads rooms from
+//! this text file, not the binary.
 //!
-//! 83 records of 575 bytes each:
-//!   [0..432)   room graphic, 24 cols x 18 rows of CP437 bytes
-//!   [432..575) description text (space-padded) followed by exit codes
-//!
-//! Exit codes are `<dir><room>` pairs, e.g. `N7S2E5W4`, where `<room>` is a
-//! 1-based game room number (record index + 1).
+//! File format, per room:
+//!   ROOM <n> | <description>
+//!   +------------------------+
+//!   |<24 chars>|   x18 rows
+//!   +------------------------+
+//!   EXITS N<room> S<room> E<room> W<room>
 
 pub const ROOM_W: usize = 24;
 pub const ROOM_H: usize = 18;
-pub const GRAPH_LEN: usize = ROOM_W * ROOM_H; // 432
-pub const REC_LEN: usize = 575;
 pub const NUM_ROOMS: usize = 83;
 
-/// A wall/floor cell classification used for movement.
-pub const WALL_BYTE: u8 = 0xB2; // ▓
+/// The wall glyph (CP437 0xB2 ▓). Blocks movement.
+pub const WALL: char = '▓';
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Dir {
@@ -38,24 +38,22 @@ impl Dir {
 
 #[derive(Clone)]
 pub struct Room {
-    /// 24x18 CP437 bytes.
-    pub cells: [u8; GRAPH_LEN],
-    /// Free-text description (trimmed of trailing pad + exit codes).
+    /// ROOM_W * ROOM_H display chars.
+    pub cells: Vec<char>,
     pub description: String,
-    /// Destination *record index* (0-based) per direction, if an exit exists.
-    pub exits: [Option<usize>; 4], // indexed by Dir as usize
+    /// Destination room index (0-based) per direction.
+    pub exits: [Option<usize>; 4],
 }
 
 impl Room {
     #[inline]
-    pub fn cell(&self, x: usize, y: usize) -> u8 {
-        self.cells[y * ROOM_W + x]
+    pub fn cell2(&self, row: usize, col: usize) -> char {
+        self.cells[row * ROOM_W + col]
     }
 
-    /// Row/column accessor (row 0..18, col 0..24).
     #[inline]
-    pub fn cell2(&self, row: usize, col: usize) -> u8 {
-        self.cells[row * ROOM_W + col]
+    pub fn is_wall(&self, row: usize, col: usize) -> bool {
+        self.cell2(row, col) == WALL
     }
 
     #[inline]
@@ -64,60 +62,72 @@ impl Room {
     }
 }
 
-/// Parse the embedded CASTLE.RAN bytes into 83 rooms.
-pub fn parse(data: &[u8]) -> Vec<Room> {
+/// Parse `assets/maps.txt` into rooms.
+pub fn parse_maps(text: &str) -> Vec<Room> {
     let mut rooms = Vec::with_capacity(NUM_ROOMS);
-    for i in 0..NUM_ROOMS {
-        let rec = &data[i * REC_LEN..(i + 1) * REC_LEN];
-        let mut cells = [b' '; GRAPH_LEN];
-        cells.copy_from_slice(&rec[..GRAPH_LEN]);
+    let mut lines = text.lines().peekable();
 
-        let tail = &rec[GRAPH_LEN..]; // 143 bytes: text + exits
-        let (description, exits) = parse_tail(tail);
-        rooms.push(Room {
-            cells,
-            description,
-            exits,
-        });
+    while let Some(line) = lines.next() {
+        let line = line.trim_end_matches('\r');
+        let rest = match line.strip_prefix("ROOM ") {
+            Some(r) => r,
+            None => continue,
+        };
+        // "<n> | <description>"
+        let description = rest
+            .split_once('|')
+            .map(|(_, d)| d.trim().to_string())
+            .unwrap_or_default();
+
+        // Read 18 map rows (skip +---+ borders); pad/truncate each to 24 chars.
+        let mut cells: Vec<char> = Vec::with_capacity(ROOM_W * ROOM_H);
+        let mut got = 0;
+        while got < ROOM_H {
+            let l = match lines.next() {
+                Some(l) => l.trim_end_matches('\r'),
+                None => break,
+            };
+            if l.starts_with('+') {
+                continue;
+            }
+            let inner = l.strip_prefix('|').unwrap_or(l);
+            let inner = inner.strip_suffix('|').unwrap_or(inner);
+            let mut row: Vec<char> = inner.chars().collect();
+            row.resize(ROOM_W, ' ');
+            row.truncate(ROOM_W);
+            cells.extend(row);
+            got += 1;
+        }
+
+        // Find the EXITS line (skip trailing border).
+        let mut exits: [Option<usize>; 4] = [None; 4];
+        for l in lines.by_ref() {
+            let l = l.trim();
+            if l.starts_with('+') {
+                continue;
+            }
+            if let Some(ex) = l.strip_prefix("EXITS") {
+                parse_exits(ex, &mut exits);
+                break;
+            }
+            if l.is_empty() {
+                break;
+            }
+        }
+        rooms.push(Room { cells, description, exits });
     }
     rooms
 }
 
-/// The tail holds description text then a run of `<dir><digits>` exit codes.
-fn parse_tail(tail: &[u8]) -> (String, [Option<usize>; 4]) {
-    let mut exits: [Option<usize>; 4] = [None; 4];
-
-    // Scan the whole tail for exit-code pairs. Exit codes are the only place a
-    // capital N/S/E/W is immediately followed by a digit, so this is safe even
-    // though the codes are embedded amid trailing spaces.
-    let mut i = 0;
-    let mut first_exit: Option<usize> = None;
-    while i < tail.len() {
-        if let Some(dir) = Dir::from_letter(tail[i]) {
-            if i + 1 < tail.len() && tail[i + 1].is_ascii_digit() {
-                // read the number
-                let mut j = i + 1;
-                let mut n = 0usize;
-                while j < tail.len() && tail[j].is_ascii_digit() {
-                    n = n * 10 + (tail[j] - b'0') as usize;
-                    j += 1;
-                }
+fn parse_exits(s: &str, exits: &mut [Option<usize>; 4]) {
+    for tok in s.split_whitespace() {
+        let b = tok.as_bytes();
+        if let Some(dir) = Dir::from_letter(b[0]) {
+            if let Ok(n) = tok[1..].parse::<usize>() {
                 if (1..=NUM_ROOMS).contains(&n) {
-                    exits[dir as usize] = Some(n - 1); // 1-based -> record index
-                    if first_exit.is_none() {
-                        first_exit = Some(i);
-                    }
-                    i = j;
-                    continue;
+                    exits[dir as usize] = Some(n - 1);
                 }
             }
         }
-        i += 1;
     }
-
-    // Description = everything before the first exit code, collapsed.
-    let text_end = first_exit.unwrap_or(tail.len());
-    let raw: String = tail[..text_end].iter().map(|&b| crate::cp437::glyph(b)).collect();
-    let description = raw.split_whitespace().collect::<Vec<_>>().join(" ");
-    (description, exits)
 }

@@ -1,4 +1,3 @@
-mod cp437;
 mod data;
 mod game;
 mod music;
@@ -8,11 +7,27 @@ mod terminal;
 use game::{Game, PLAYER_GLYPH, PLAYER_MAX_HP, PERFECT_SCORE};
 use rooms::{Dir, ROOM_H, ROOM_W};
 use terminal::{Key, Terminal};
-use data::{ITEMS, MONSTERS};
 use game::Loc;
 
-/// The original room database, embedded so the map is byte-for-byte authentic.
-static CASTLE_RAN: &[u8] = include_bytes!("../assets/CASTLE.RAN");
+// Editable game data. Embedded as defaults; an external file under ./assets
+// (or $CASTLE_DATA) overrides it so the game can be modded without rebuilding.
+const MAPS_TXT: &str = include_str!("../assets/maps.txt");
+const ITEMS_TXT: &str = include_str!("../assets/items.txt");
+const MONSTERS_TXT: &str = include_str!("../assets/monsters.txt");
+
+fn load_text(name: &str, embedded: &'static str) -> String {
+    let base = std::env::var("CASTLE_DATA").unwrap_or_else(|_| "assets".into());
+    let path = std::path::Path::new(&base).join(name);
+    std::fs::read_to_string(&path).unwrap_or_else(|_| embedded.to_string())
+}
+
+fn load_world() -> (Vec<rooms::Room>, Vec<data::ItemDef>, Vec<data::MonsterDef>) {
+    (
+        rooms::parse_maps(&load_text("maps.txt", MAPS_TXT)),
+        data::load_items(&load_text("items.txt", ITEMS_TXT)),
+        data::load_monsters(&load_text("monsters.txt", MONSTERS_TXT)),
+    )
+}
 
 const ORIGIN_ROW: usize = 2; // 1-based screen row of the room's top edge
 const ORIGIN_COL: usize = 3; // 1-based screen col of the room's left edge
@@ -24,17 +39,17 @@ fn render(term: &mut Terminal, game: &Game, cmd: &str, cmd_mode: bool) {
 
     // Compose the room grid, overlaying items, monsters, then the player.
     let room = game.room();
-    let mut grid: Vec<char> = (0..ROOM_H * ROOM_W).map(|k| cp437::glyph(room.cells[k])).collect();
-    for (i, d) in ITEMS.iter().enumerate() {
+    let mut grid: Vec<char> = room.cells.clone();
+    for (i, d) in game.item_defs.iter().enumerate() {
         let s = &game.items[i];
         if s.loc == Loc::Room(game.current) && s.found {
-            grid[d.row * ROOM_W + d.col] = cp437::glyph(d.glyph);
+            grid[d.row * ROOM_W + d.col] = d.glyph;
         }
     }
-    for (i, d) in MONSTERS.iter().enumerate() {
+    for (i, d) in game.monster_defs.iter().enumerate() {
         let m = &game.monsters[i];
         if m.alive && m.room == game.current {
-            grid[m.row * ROOM_W + m.col] = cp437::glyph(d.glyph);
+            grid[m.row * ROOM_W + m.col] = d.glyph;
         }
     }
     grid[game.prow * ROOM_W + game.pcol] = PLAYER_GLYPH;
@@ -100,12 +115,12 @@ fn wrap(s: &str, width: usize) -> Vec<String> {
 /// Render a room's graphic to stdout with a Unicode border (non-interactive
 /// debug aid): `castle_adventure --dump <room>`.
 fn dump_room(n: usize) {
-    let rooms = rooms::parse(CASTLE_RAN);
+    let rooms = rooms::parse_maps(&load_text("maps.txt", MAPS_TXT));
     let room = &rooms[n.min(rooms::NUM_ROOMS - 1)];
     println!("Room {} — {}", n + 1, room.description);
     println!("+{}+", "-".repeat(ROOM_W));
     for y in 0..ROOM_H {
-        let line: String = (0..ROOM_W).map(|x| cp437::glyph(room.cell(x, y))).collect();
+        let line: String = (0..ROOM_W).map(|x| room.cell2(y, x)).collect();
         println!("|{}|", line);
     }
     println!("+{}+", "-".repeat(ROOM_W));
@@ -264,8 +279,8 @@ fn main() -> std::io::Result<()> {
         return Ok(());
     }
 
-    let rooms = rooms::parse(CASTLE_RAN);
-    let mut game = Game::new(rooms);
+    let (rooms, item_defs, monster_defs) = load_world();
+    let mut game = Game::new(rooms, item_defs, monster_defs);
     let mut term = Terminal::new()?;
 
     if !intro_screen(&mut term)? {

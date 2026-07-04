@@ -3,8 +3,8 @@
 //! authentic DATA tables in `data.rs`. Combat/score numerics are approximated
 //! to the decoded constants (perfect score 1550).
 
-use crate::data::{ITEMS, MONSTERS};
-use crate::rooms::{Dir, Room, ROOM_H, ROOM_W, WALL_BYTE};
+use crate::data::{ItemDef, MonsterDef};
+use crate::rooms::{Dir, Room, ROOM_H, ROOM_W, WALL};
 
 pub const PLAYER_GLYPH: char = '☺'; // CP437 0x01, the "little guy"
 pub const PERFECT_SCORE: i32 = 1550;
@@ -46,6 +46,8 @@ pub struct MonsterState {
 
 pub struct Game {
     pub rooms: Vec<Room>,
+    pub item_defs: Vec<ItemDef>,
+    pub monster_defs: Vec<MonsterDef>,
     pub current: usize,
     pub prow: usize,
     pub pcol: usize,
@@ -62,16 +64,16 @@ pub struct Game {
 }
 
 impl Game {
-    pub fn new(rooms: Vec<Room>) -> Game {
-        // Item states from the DATA table (rooms are 1-based there).
-        let items = ITEMS
+    pub fn new(rooms: Vec<Room>, item_defs: Vec<ItemDef>, monster_defs: Vec<MonsterDef>) -> Game {
+        // Per-instance item/monster state from the (1-based) definitions.
+        let items = item_defs
             .iter()
             .map(|d| ItemState {
-                loc: Loc::Room(d.room - 1),
+                loc: Loc::Room(d.room.saturating_sub(1)),
                 found: !d.concealed,
             })
             .collect();
-        let monsters = MONSTERS
+        let monsters = monster_defs
             .iter()
             .map(|d| MonsterState {
                 alive: true,
@@ -83,12 +85,14 @@ impl Game {
             .collect();
 
         // Points per treasure so that all treasures + all monster kills = 1550.
-        let mon_total: i32 = MONSTERS.iter().filter(|m| !m.blocker).map(|m| m.strength).sum();
-        let n_tr = ITEMS.iter().filter(|i| i.treasure).count() as i32;
+        let mon_total: i32 = monster_defs.iter().filter(|m| !m.blocker).map(|m| m.strength).sum();
+        let n_tr = item_defs.iter().filter(|i| i.treasure).count() as i32;
         let treasure_pts = if n_tr > 0 { (PERFECT_SCORE - mon_total) / n_tr } else { 0 };
 
         let mut g = Game {
             rooms,
+            item_defs,
+            monster_defs,
             current: 0, // Courtyard
             prow: ROOM_H / 2,
             pcol: ROOM_W / 2,
@@ -103,14 +107,14 @@ impl Game {
             wand_waved: false,
             rng_state: 0x2545_F491,
         };
-        // The FAIRY has no fixed room in the DATA (room 0 = dynamic); it guards
-        // the DIAMOND (room 57). Place it on the diamond's cell so the treasure
-        // is literally "behind the fairy" until PLAY HARP removes it.
-        if let Some(fi) = MONSTERS.iter().position(|m| m.name == "FAIRY") {
-            if let Some(di) = ITEMS.iter().position(|i| i.name == "DIAMOND") {
-                g.monsters[fi].room = ITEMS[di].room - 1;
-                g.monsters[fi].row = ITEMS[di].row;
-                g.monsters[fi].col = ITEMS[di].col;
+        // The FAIRY has no fixed room (room 0 = dynamic); it guards the DIAMOND
+        // (room 57). Place it on the diamond's cell so the treasure is literally
+        // "behind the fairy" until PLAY HARP removes it.
+        if let Some(fi) = g.monster_defs.iter().position(|m| m.name == "FAIRY") {
+            if let Some(di) = g.item_defs.iter().position(|i| i.name == "DIAMOND") {
+                g.monsters[fi].room = g.item_defs[di].room - 1;
+                g.monsters[fi].row = g.item_defs[di].row;
+                g.monsters[fi].col = g.item_defs[di].col;
             }
         }
         if let Some((r, c)) = g.nearest_floor(ROOM_H - 3, ROOM_W / 2) {
@@ -127,24 +131,24 @@ impl Game {
 
     // ---- inventory helpers -------------------------------------------------
     pub fn has(&self, name: &str) -> bool {
-        ITEMS
+        self.item_defs
             .iter()
             .zip(&self.items)
             .any(|(d, s)| d.name == name && s.loc == Loc::Carried)
     }
 
-    pub fn inventory(&self) -> Vec<&'static str> {
-        ITEMS
+    pub fn inventory(&self) -> Vec<&str> {
+        self.item_defs
             .iter()
             .zip(&self.items)
             .filter(|(_, s)| s.loc == Loc::Carried)
-            .map(|(d, _)| d.name)
+            .map(|(d, _)| d.name.as_str())
             .collect()
     }
 
     // ---- geometry ----------------------------------------------------------
     fn wall_at(&self, r: usize, c: usize) -> bool {
-        self.rooms[self.current].cell2(r, c) == WALL_BYTE
+        self.rooms[self.current].is_wall(r, c)
     }
 
     fn nearest_floor(&self, tr: usize, tc: usize) -> Option<(usize, usize)> {
@@ -172,7 +176,7 @@ impl Game {
             Dir::North | Dir::South => {
                 let r = if edge == Dir::North { 0 } else { ROOM_H - 1 };
                 for c in 0..ROOM_W {
-                    if rm.cell2(r, c) != WALL_BYTE {
+                    if rm.cell2(r, c) != WALL {
                         gaps.push(c);
                     }
                 }
@@ -180,7 +184,7 @@ impl Game {
             Dir::East | Dir::West => {
                 let c = if edge == Dir::West { 0 } else { ROOM_W - 1 };
                 for r in 0..ROOM_H {
-                    if rm.cell2(r, c) != WALL_BYTE {
+                    if rm.cell2(r, c) != WALL {
                         gaps.push(r);
                     }
                 }
@@ -441,21 +445,21 @@ impl Game {
     }
 
     // ---- endgame report helpers -------------------------------------------
-    pub fn collected_treasures(&self) -> Vec<&'static str> {
-        ITEMS.iter().zip(&self.items)
+    pub fn collected_treasures(&self) -> Vec<&str> {
+        self.item_defs.iter().zip(&self.items)
             .filter(|(d, s)| d.treasure && s.loc == Loc::Carried)
-            .map(|(d, _)| d.name).collect()
+            .map(|(d, _)| d.name.as_str()).collect()
     }
 
-    pub fn killed_monsters(&self) -> Vec<&'static str> {
-        MONSTERS.iter().zip(&self.monsters)
+    pub fn killed_monsters(&self) -> Vec<&str> {
+        self.monster_defs.iter().zip(&self.monsters)
             .filter(|(d, s)| !d.blocker && !s.alive)
-            .map(|(d, _)| d.name).collect()
+            .map(|(d, _)| d.name.as_str()).collect()
     }
 
     /// Index of a live blocker/monster of the given name in the current room.
     fn monster_here(&self, name: &str) -> Option<usize> {
-        MONSTERS.iter().enumerate().find_map(|(i, d)| {
+        self.monster_defs.iter().enumerate().find_map(|(i, d)| {
             (d.name == name && self.monsters[i].alive && self.monsters[i].room == self.current)
                 .then_some(i)
         })
@@ -562,7 +566,7 @@ impl Game {
     }
 
     fn find_item_in_room(&self, name: &str) -> Option<usize> {
-        ITEMS.iter().enumerate().find_map(|(i, d)| {
+        self.item_defs.iter().enumerate().find_map(|(i, d)| {
             (self.items[i].loc == Loc::Room(self.current) && d.name.starts_with(name))
                 .then_some(i)
         })
@@ -577,7 +581,7 @@ impl Game {
             // Concealed items are revealed and taken.
             self.items[i].found = true;
             self.pickup(i);
-        } else if ITEMS.iter().zip(&self.items).any(|(d, s)| d.name.starts_with(noun) && s.loc == Loc::Carried) {
+        } else if self.item_defs.iter().zip(&self.items).any(|(d, s)| d.name.starts_with(noun) && s.loc == Loc::Carried) {
             self.message = String::from("You already have it!");
         } else {
             self.message = format!("I don't see a {} here.", noun);
@@ -585,12 +589,12 @@ impl Game {
     }
 
     fn cmd_drop(&mut self, noun: &str) {
-        let found = ITEMS.iter().enumerate().find(|(i, d)| {
+        let found = self.item_defs.iter().enumerate().find(|(i, d)| {
             d.name.starts_with(noun) && self.items[*i].loc == Loc::Carried
         });
         if let Some((i, _)) = found {
             self.items[i].loc = Loc::Room(self.current);
-            self.message = format!("You dropped the {}.", ITEMS[i].name);
+            self.message = format!("You dropped the {}.", self.item_defs[i].name);
         } else {
             self.message = String::from("You don't have it!");
         }
@@ -605,12 +609,12 @@ impl Game {
         }
         // Searching furniture/scenery reveals a concealed item hidden here.
         if !noun.is_empty() {
-            if let Some(i) = ITEMS.iter().enumerate().find_map(|(i, d)| {
+            if let Some(i) = self.item_defs.iter().enumerate().find_map(|(i, d)| {
                 (d.concealed && !self.items[i].found && self.items[i].loc == Loc::Room(self.current))
                     .then_some(i)
             }) {
                 self.items[i].found = true;
-                self.message = format!("You found a {}!", ITEMS[i].name);
+                self.message = format!("You found a {}!", self.item_defs[i].name);
                 return;
             }
         }
@@ -623,14 +627,14 @@ impl Game {
 
     // ---- items -------------------------------------------------------------
     pub fn visible_item_at(&self, r: usize, c: usize) -> Option<usize> {
-        ITEMS.iter().enumerate().find_map(|(i, d)| {
+        self.item_defs.iter().enumerate().find_map(|(i, d)| {
             let s = &self.items[i];
             (s.loc == Loc::Room(self.current) && s.found && d.row == r && d.col == c).then_some(i)
         })
     }
 
     fn pickup(&mut self, i: usize) {
-        let d = &ITEMS[i];
+        let d = &self.item_defs[i];
         self.items[i].loc = Loc::Carried;
         if d.treasure {
             self.score += self.treasure_pts;
@@ -642,20 +646,23 @@ impl Game {
 
     // ---- monsters / combat -------------------------------------------------
     pub fn monster_at(&self, r: usize, c: usize) -> Option<usize> {
-        MONSTERS.iter().enumerate().find_map(|(i, _)| {
+        self.monster_defs.iter().enumerate().find_map(|(i, _)| {
             let m = &self.monsters[i];
             (m.alive && m.room == self.current && m.row == r && m.col == c).then_some(i)
         })
     }
 
     fn attack(&mut self, mi: usize) {
-        let d = &MONSTERS[mi];
-        if d.blocker {
-            self.message = format!("The {} is blocking your way. It can't be hurt that way!", d.name);
+        // Copy the def fields we need so we can freely call &mut self methods.
+        let name = self.monster_defs[mi].name.clone();
+        let blocker = self.monster_defs[mi].blocker;
+        let strength = self.monster_defs[mi].strength;
+        if blocker {
+            self.message = format!("The {} is blocking your way. It can't be hurt that way!", name);
             return;
         }
         if !self.has("SWORD") {
-            self.message = format!("You have no Weapon! The {} strikes you!", d.name);
+            self.message = format!("You have no Weapon! The {} strikes you!", name);
             self.take_hit(30);
             return;
         }
@@ -664,16 +671,13 @@ impl Game {
         self.monsters[mi].hp -= dmg;
         if self.monsters[mi].hp <= 0 {
             self.monsters[mi].alive = false;
-            self.score += d.strength;
-            self.message = format!("You Killed the {}! It falls dead.", d.name);
+            self.score += strength;
+            self.message = format!("You Killed the {}! It falls dead.", name);
+        } else if self.has("HELMET") {
+            self.message = format!("You struck the {}! (The Helmet protects you.)", name);
         } else {
-            // Monster strikes back; helmet protects.
-            if self.has("HELMET") {
-                self.message = format!("You struck the {}! (The Helmet protects you.)", d.name);
-            } else {
-                self.message = format!("You struck the {}! It strikes back!", d.name);
-                self.take_hit(20);
-            }
+            self.message = format!("You struck the {}! It strikes back!", name);
+            self.take_hit(20);
         }
     }
 
@@ -703,15 +707,19 @@ mod tests {
     use crate::rooms;
 
     fn game() -> Game {
-        Game::new(rooms::parse(include_bytes!("../assets/CASTLE.RAN")))
+        Game::new(
+            rooms::parse_maps(include_str!("../assets/maps.txt")),
+            crate::data::load_items(include_str!("../assets/items.txt")),
+            crate::data::load_monsters(include_str!("../assets/monsters.txt")),
+        )
     }
 
     #[test]
     fn perfect_score_reachable() {
         let g = game();
         // 12 treasures * treasure_pts + sum(monster strengths) == 1550.
-        let mon: i32 = MONSTERS.iter().filter(|m| !m.blocker).map(|m| m.strength).sum();
-        let n_tr = ITEMS.iter().filter(|i| i.treasure).count() as i32;
+        let mon: i32 = g.monster_defs.iter().filter(|m| !m.blocker).map(|m| m.strength).sum();
+        let n_tr = g.item_defs.iter().filter(|i| i.treasure).count() as i32;
         assert_eq!(g.treasure_pts * n_tr + mon, PERFECT_SCORE);
     }
 
@@ -766,14 +774,14 @@ mod tests {
     fn combat_needs_weapon_and_can_kill() {
         let mut g = game();
         // BAT is in room 68 (index 67), strength 10 (weak).
-        let bi = MONSTERS.iter().position(|m| m.name == "BAT").unwrap();
+        let bi = g.monster_defs.iter().position(|m| m.name == "BAT").unwrap();
         g.current = g.monsters[bi].room;
         // Without a sword, attacking just takes a hit.
         let hp0 = g.hp;
         g.attack(bi);
         assert!(g.hp < hp0 && g.monsters[bi].alive);
         // With a sword, ram until dead.
-        let sword = ITEMS.iter().position(|i| i.name == "SWORD").unwrap();
+        let sword = g.item_defs.iter().position(|i| i.name == "SWORD").unwrap();
         g.items[sword].loc = Loc::Carried;
         for _ in 0..100 {
             if !g.monsters[bi].alive { break; }
@@ -790,10 +798,14 @@ mod stage_b_tests {
     use crate::rooms;
 
     fn game() -> Game {
-        Game::new(rooms::parse(include_bytes!("../assets/CASTLE.RAN")))
+        Game::new(
+            rooms::parse_maps(include_str!("../assets/maps.txt")),
+            crate::data::load_items(include_str!("../assets/items.txt")),
+            crate::data::load_monsters(include_str!("../assets/monsters.txt")),
+        )
     }
     fn give(g: &mut Game, name: &str) {
-        let i = ITEMS.iter().position(|d| d.name == name).unwrap();
+        let i = g.item_defs.iter().position(|d| d.name == name).unwrap();
         g.items[i].loc = Loc::Carried;
         g.items[i].found = true;
     }
@@ -844,7 +856,7 @@ mod stage_b_tests {
     #[test]
     fn cross_banishes_vampire() {
         let mut g = game();
-        let vi = MONSTERS.iter().position(|m| m.name == "VAMPIRE").unwrap();
+        let vi = g.monster_defs.iter().position(|m| m.name == "VAMPIRE").unwrap();
         g.current = g.monsters[vi].room;
         give(&mut g, "HOLY CROSS");
         assert!(g.monsters[vi].alive);
@@ -855,13 +867,13 @@ mod stage_b_tests {
     #[test]
     fn harp_removes_fairy_revealing_diamond() {
         let mut g = game();
-        let fi = MONSTERS.iter().position(|m| m.name == "FAIRY").unwrap();
+        let fi = g.monster_defs.iter().position(|m| m.name == "FAIRY").unwrap();
         g.current = g.monsters[fi].room; // diamond's room
         give(&mut g, "HARP");
         g.command("PLAY HARP");
         assert!(!g.monsters[fi].alive);
         // Diamond now reachable in this room.
-        assert!(ITEMS.iter().zip(&g.items).any(|(d, s)|
+        assert!(g.item_defs.iter().zip(&g.items).any(|(d, s)|
             d.name == "DIAMOND" && s.loc == Loc::Room(g.current)));
     }
 

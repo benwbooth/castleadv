@@ -1,0 +1,14 @@
+# Monsters. Format: NAME | room | glyph | row | col | strength | blocker
+# room 1-based (0 = placed dynamically). blocker=1 can't be fought
+# (VAMPIRE needs SHOW CROSS, FAIRY needs PLAY HARP). Edit to mod.
+
+UGLY OGRE | 4 | ☺ | 9 | 13 | 80 | 0
+UGLY OGRE | 21 | ☺ | 12 | 12 | 80 | 0
+ANGRY DEMON | 14 | ☻ | 7 | 13 | 120 | 0
+ANGRY DEMON | 24 | ☻ | 10 | 6 | 120 | 0
+BIG SPIDER | 73 | ☼ | 14 | 18 | 80 | 0
+SMALL SPIDER | 70 | * | 5 | 17 | 40 | 0
+BAT | 68 | ( | 7 | 18 | 10 | 0
+SNAKE | 17 | δ | 14 | 17 | 60 | 0
+VAMPIRE | 28 | ♣ | 10 | 24 | 1 | 1
+FAIRY | 0 | ÷ | 0 | 0 | 1 | 1
