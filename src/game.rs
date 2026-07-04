@@ -986,6 +986,18 @@ mod movement_tests {
     }
 
     #[test]
+    fn object_coords_are_zero_based() {
+        // Data coords are 1-based (rows 1..18, cols 1..24); the loader converts
+        // them to the 0-based grid. VAMPIRE data (10,24) -> (9,23); on the wall
+        // at (10,23), but in the open E-W corridor at (9,23).
+        let g = game();
+        let vi = g.monster_defs.iter().position(|m| m.name == "VAMPIRE").unwrap();
+        assert_eq!((g.monster_defs[vi].row, g.monster_defs[vi].col), (9, 23));
+        let si = g.item_defs.iter().position(|d| d.name == "SWORD").unwrap();
+        assert_eq!((g.item_defs[si].row, g.item_defs[si].col), (4, 10)); // data (5,11)
+    }
+
+    #[test]
     fn monster_chases_player() {
         let mut g = game();
         let bi = g.monster_defs.iter().position(|m| m.name == "BAT").unwrap();

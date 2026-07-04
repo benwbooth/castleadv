@@ -44,6 +44,13 @@ fn glyph_of(field: &str) -> char {
     field.chars().next().unwrap_or('?')
 }
 
+/// Object coordinates in the data are 1-based (the game's play area is rows
+/// 1..18, cols 1..24); convert to a 0-based grid index. Concealed items store
+/// 0 (no position) — keep it 0.
+fn coord(field: &str) -> usize {
+    field.parse::<usize>().unwrap_or(0).saturating_sub(1)
+}
+
 pub fn load_items(text: &str) -> Vec<ItemDef> {
     let mut items = Vec::new();
     for line in text.lines() {
@@ -55,8 +62,8 @@ pub fn load_items(text: &str) -> Vec<ItemDef> {
             name: f[0].to_string(),
             room: f[1].parse().unwrap_or(1),
             glyph: glyph_of(f[2]),
-            row: f[3].parse().unwrap_or(0),
-            col: f[4].parse().unwrap_or(0),
+            row: coord(f[3]),
+            col: coord(f[4]),
             concealed: f[5] != "0",
             treasure: f[6] != "0",
             points: f.get(7).and_then(|s| s.parse().ok()).unwrap_or(0),
@@ -76,8 +83,8 @@ pub fn load_monsters(text: &str) -> Vec<MonsterDef> {
             name: f[0].to_string(),
             room: f[1].parse().unwrap_or(0),
             glyph: glyph_of(f[2]),
-            row: f[3].parse().unwrap_or(0),
-            col: f[4].parse().unwrap_or(0),
+            row: coord(f[3]),
+            col: coord(f[4]),
             strength: f[5].parse().unwrap_or(1),
             blocker: f[6] != "0",
         });
