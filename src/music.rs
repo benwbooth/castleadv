@@ -83,6 +83,27 @@ impl Audio {
         self.play(synth(&[(659.25, 0.05), (783.99, 0.05), (1046.5, 0.09)]));
     }
 
+    /// "It's too dark to go that way!" — SOUND 100 (@0x3f8b).
+    pub fn dark(&self) {
+        self.play(synth(&[(100.0, 0.12)]));
+    }
+
+    /// A monster strikes the player — the three descending tones the original
+    /// plays on "Struck/Killed you!" (SOUND 150,90,40 @0x4c04-0x4c17).
+    pub fn hurt(&self) {
+        self.play(synth(&[(150.0, 0.08), (90.0, 0.08), (40.0, 0.12)]));
+    }
+
+    /// You land a blow on a monster — SOUND 500 (@0x4748).
+    pub fn hit(&self) {
+        self.play(synth(&[(500.0, 0.08)]));
+    }
+
+    /// A command succeeded — the "Done." beep, SOUND 500 (@0x6da7).
+    pub fn done(&self) {
+        self.play(synth(&[(500.0, 0.06)]));
+    }
+
     /// Play the cue a game action produced (drained from `Game::sfx`).
     pub fn cue(&self, s: crate::game::Sfx) {
         use crate::game::Sfx;
@@ -92,6 +113,10 @@ impl Audio {
             Sfx::Pickup => self.pickup(),
             Sfx::Harp => self.harp(),
             Sfx::Victory => self.victory(),
+            Sfx::Dark => self.dark(),
+            Sfx::Hurt => self.hurt(),
+            Sfx::Hit => self.hit(),
+            Sfx::Done => self.done(),
         }
     }
 }

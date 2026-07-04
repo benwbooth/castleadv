@@ -26,11 +26,15 @@ pub enum StepFx {
 /// Maps to the original's SOUND/PLAY calls: Bump=SOUND 50, Harp/Victory=PLAY MML.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Sfx {
-    Bump,
-    Step,
-    Pickup,
-    Harp,
-    Victory,
+    Bump,    // blocked move / locked door/gate / can't-be-hurt (SOUND 50)
+    Step,    // footstep
+    Pickup,  // item collected
+    Harp,    // PLAY HARP jingle
+    Victory, // escaped the castle
+    Dark,    // "It's too dark to go that way!" (SOUND 100)
+    Hurt,    // a monster struck the player — three descending tones (@0x4c04)
+    Hit,     // you landed a blow on a monster (SOUND 500)
+    Done,    // a command succeeded — "Done." (SOUND 500)
 }
 
 pub const PLAYER_GLYPH: char = '☺'; // CP437 0x01, the "little guy"
@@ -226,8 +230,7 @@ impl Game {
 
         // Monster in the way? Ram it.
         if let Some(mi) = self.monster_at(nr, nc) {
-            self.attack(mi);
-            self.sfx = Some(Sfx::Bump);
+            self.attack(mi); // attack() sets the cue (Hit / Hurt / Bump)
             return StepFx::Bumped;
         }
         // Item on the target cell? Pick it up and move onto it (pickup() cues).
@@ -280,9 +283,13 @@ impl Game {
                 self.prow = r;
                 self.pcol = c;
                 self.message = self.room().description.clone();
+                self.sfx = Some(Sfx::Step);
                 StepFx::Changed
             }
-            None => StepFx::Bumped,
+            None => {
+                self.sfx = Some(Sfx::Bump);
+                StepFx::Bumped
+            }
         }
     }
 
@@ -291,10 +298,13 @@ impl Game {
             Some(d) => d,
             None => {
                 self.message = String::from("You can't go that way.");
+                self.sfx = Some(Sfx::Bump);
                 return StepFx::Bumped;
             }
         };
         if let Err(msg) = self.gate(dest) {
+            // Darkness has its own cue; locked doors/walls beep like a bump.
+            self.sfx = Some(if msg.contains("dark") { Sfx::Dark } else { Sfx::Bump });
             self.message = msg;
             return StepFx::Bumped;
         }
@@ -312,6 +322,7 @@ impl Game {
         self.prow = r;
         self.pcol = c;
         self.message = self.room().description.clone();
+        self.sfx = Some(Sfx::Step);
         StepFx::Changed
     }
 
@@ -563,8 +574,10 @@ impl Game {
         if noun.starts_with("NECKLACE") && self.has("NECKLACE") {
             self.necklace_worn = true;
             self.message = "You put on the necklace. On the back it says: Protection from Traps.".into();
+            self.sfx = Some(Sfx::Done);
         } else if noun.starts_with("HELMET") && self.has("HELMET") {
             self.message = "You put on the helmet.".into();
+            self.sfx = Some(Sfx::Done);
         } else {
             self.message = "You don't have it!".into();
         }
@@ -572,11 +585,13 @@ impl Game {
 
     fn cmd_open(&mut self, noun: &str) {
         if noun.starts_with("DOOR") || noun.starts_with("GATE") {
-            self.message = if self.has("KEY") {
-                "You unlock it with the Key.".into()
+            if self.has("KEY") {
+                self.message = "You unlock it with the Key.".into();
+                self.sfx = Some(Sfx::Done);
             } else {
-                "It's locked Magically.".into()
-            };
+                self.message = "It's locked Magically.".into();
+                self.sfx = Some(Sfx::Bump);
+            }
         } else {
             self.message = "You can't open that.".into();
         }
@@ -697,16 +712,18 @@ impl Game {
         let blocker = self.monster_defs[mi].blocker;
         if blocker {
             self.message = format!("The {} is blocking your way. It can't be hurt that way!", name);
+            self.sfx = Some(Sfx::Bump);
             return;
         }
         if !self.has("SWORD") {
             self.message = format!("You have no Weapon! The {} strikes you!", name);
-            self.take_hit(30);
+            self.take_hit(30); // sets Sfx::Hurt
             return;
         }
         // Player strikes: damage ~ random 1..=100 (RND*100 scale from disasm).
         let dmg = 1 + (self.rng() % 100) as i32;
         self.monsters[mi].hp -= dmg;
+        self.sfx = Some(Sfx::Hit);
         if self.monsters[mi].hp <= 0 {
             self.monsters[mi].alive = false;
             // Kills are listed at the end but award no score (confirmed @0x9447).
@@ -715,7 +732,7 @@ impl Game {
             self.message = format!("You struck the {}! (The Helmet protects you.)", name);
         } else {
             self.message = format!("You struck the {}! It strikes back!", name);
-            self.take_hit(20);
+            self.take_hit(20); // struck back → overrides with Sfx::Hurt
         }
     }
 
@@ -758,6 +775,7 @@ impl Game {
 
     fn take_hit(&mut self, dmg: i32) {
         self.hp -= dmg;
+        self.sfx = Some(Sfx::Hurt); // the "Struck/Killed you!" descending tones
         if self.hp <= 0 {
             self.hp = 0;
             self.over = Some(false);

@@ -231,6 +231,10 @@ fn main() -> std::io::Result<()> {
         let ms = |n| std::thread::sleep(std::time::Duration::from_millis(n));
         eprintln!("thud (bump)...");        audio.thud();    ms(500);
         eprintln!("footstep...");           audio.footstep(); ms(400);
+        eprintln!("dark...");               audio.dark();    ms(500);
+        eprintln!("hit a monster...");      audio.hit();     ms(500);
+        eprintln!("hurt (struck!)...");     audio.hurt();    ms(700);
+        eprintln!("done (command ok)...");  audio.done();    ms(500);
         eprintln!("pickup jingle...");      audio.pickup();  ms(800);
         eprintln!("harp jingle...");        audio.harp();    ms(2500);
         eprintln!("victory fanfare...");    audio.victory(); ms(4000);
@@ -299,8 +303,11 @@ fn main() -> std::io::Result<()> {
         let key = match key {
             Some(k) => k,
             None => {
-                // Idle tick: monsters chase.
+                // Idle tick: monsters chase (and may strike the player).
                 game.tick();
+                if let Some(s) = game.sfx.take() {
+                    audio.cue(s);
+                }
                 if game.over.is_some() {
                     break;
                 }

@@ -159,6 +159,9 @@ pub fn run(mut game: Game, audio: &Audio) -> Result<(), String> {
         // Real-time monster movement while playing.
         if state == State::Play && last_tick.elapsed() >= TICK {
             game.tick();
+            if let Some(s) = game.sfx.take() {
+                audio.cue(s); // monster-strike / hurt cues during idle chasing
+            }
             last_tick = Instant::now();
             if game.over.is_some() {
                 let prev = crate::read_highscore();
