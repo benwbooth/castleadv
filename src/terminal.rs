@@ -71,7 +71,8 @@ impl Terminal {
     }
 
     /// Read a single logical key (blocking), decoding arrow escape sequences.
-    pub fn read_key(&mut self) -> io::Result<Key> {
+    /// Takes no `self` so it can be driven from a dedicated input thread.
+    pub fn read_key() -> io::Result<Key> {
         let mut buf = [0u8; 1];
         let mut stdin = io::stdin();
         stdin.read_exact(&mut buf)?;

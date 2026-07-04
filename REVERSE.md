@@ -229,6 +229,21 @@ the Rust port rather than emulated:
 - Score: perfect = 1550 (verified). Model = Σ(monster strength on kill) +
   per-treasure points chosen so all treasures + all kills = 1550.
 
+## Movement, collision & monster AI (decoded, @0x3c3e / @0x48b8)
+- **Collision (move_exec @0x3c3e)**: the target cell char must equal the floor
+  char `var[0x10ca] = 32` (space) to walk. `U`/`D` cells trigger stair
+  transitions; any other char (wall/gate/fountain/furniture) blocks and beeps
+  (`SOUND 50` @0x3d8b). Room dims `var[0x1074]=18` rows, `var[0x107e]=24` cols;
+  crossing an edge wraps the crossing coordinate to the far edge, preserving the
+  other — so you re-enter lined up with the door.
+- **Stairs**: rooms carry `U<room>`/`D<room>` exits (e.g. room 7 `U23`), and the
+  33 `U` + 33 `D` glyphs in the graphics are the staircase tiles.
+- **Monster AI (@0x48b8)**: a per-turn counter `var[0xfb6]` counts to
+  `var[0x113a]=200`, then runs the chase routine: for each alive, non-blocker
+  monster whose room `arr[0xd96]` == current, step its (row `arr[0xdc2]`, col)
+  one cell toward the player by the sign of (player − monster). Real-time chasing
+  (INKEY$ polled between ticks). VAMPIRE/FAIRY are static blockers.
+
 ## Port status (Rust)
 - [x] Decode CASTLE.RAN room/exit format; embed + parse (rooms.rs)
 - [x] Item/monster DATA tables (data.rs) from disassembly

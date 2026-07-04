@@ -211,7 +211,7 @@ fn intro_screen(term: &mut Terminal, audio: &music::Audio) -> std::io::Result<bo
         term.goto(23, 20);
         term.write("\x1b[1mP\x1b[0m - to play    \x1b[1mI\x1b[0m - for instructions    \x1b[1mQ\x1b[0m - quit");
         term.flush();
-        match term.read_key()? {
+        match Terminal::read_key()? {
             Key::Char('p') | Key::Char('P') | Key::Enter => return Ok(true),
             Key::Char('q') | Key::Char('Q') | Key::Esc => return Ok(false),
             Key::Char('i') | Key::Char('I') => {
@@ -225,7 +225,7 @@ fn intro_screen(term: &mut Terminal, audio: &music::Audio) -> std::io::Result<bo
                 term.goto(3 + INSTRUCTIONS.len() + 1, 3);
                 term.write("\x1b[2m- Press any key to continue -\x1b[0m");
                 term.flush();
-                let _ = term.read_key()?;
+                let _ = Terminal::read_key()?;
             }
             _ => {}
         }
@@ -233,7 +233,8 @@ fn intro_screen(term: &mut Terminal, audio: &music::Audio) -> std::io::Result<bo
 }
 
 /// Endgame report: escaped/failed, treasures, monsters, score, PERFECT check.
-fn endgame_screen(term: &mut Terminal, game: &Game, high: i32, new_high: bool) -> std::io::Result<()> {
+fn endgame_screen(term: &mut Terminal, game: &Game, high: i32, new_high: bool,
+                  keys: &std::sync::mpsc::Receiver<Key>) -> std::io::Result<()> {
     term.clear();
     let won = game.over == Some(true);
     term.goto(2, 6);
@@ -267,7 +268,8 @@ fn endgame_screen(term: &mut Terminal, game: &Game, high: i32, new_high: bool) -
     term.goto(15, 6);
     term.write("\x1b[2m- Press any key -\x1b[0m");
     term.flush();
-    let _ = term.read_key()?;
+    // Read from the shared input channel (the reader thread still owns stdin).
+    let _ = keys.recv();
     Ok(())
 }
 
@@ -299,11 +301,41 @@ fn main() -> std::io::Result<()> {
         return Ok(());
     }
 
+    // Read keys on a background thread so the main loop can tick monsters in
+    // real time (the original moves them on a timer, @0x48b8).
+    let (tx, rx) = std::sync::mpsc::channel::<Key>();
+    std::thread::spawn(move || {
+        while let Ok(k) = Terminal::read_key() {
+            if tx.send(k).is_err() {
+                break;
+            }
+        }
+    });
+    // How often monsters advance while you idle (the original ticks on a fast
+    // real-time counter; this is a playable approximation).
+    const TICK: std::time::Duration = std::time::Duration::from_millis(450);
+
     let mut cmd = String::new();
     let mut cmd_mode = false;
     render(&mut term, &game, &cmd, cmd_mode);
     loop {
-        let key = term.read_key()?;
+        let key = match rx.recv_timeout(TICK) {
+            Ok(k) => Some(k),
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => None,
+            Err(_) => break, // input thread gone
+        };
+        let key = match key {
+            Some(k) => k,
+            None => {
+                // Idle tick: monsters chase.
+                game.tick();
+                if game.over.is_some() {
+                    break;
+                }
+                render(&mut term, &game, &cmd, cmd_mode);
+                continue;
+            }
+        };
         if cmd_mode {
             match key {
                 Key::Enter => {
@@ -343,6 +375,8 @@ fn main() -> std::io::Result<()> {
                 game::StepFx::Moved => audio.footstep(),
                 _ => {}
             }
+            // Monsters also advance a step whenever the player acts.
+            game.tick();
         }
         if game.over.is_some() {
             break;
@@ -359,7 +393,7 @@ fn main() -> std::io::Result<()> {
     } else {
         prev_high
     };
-    endgame_screen(&mut term, &game, high, new_high)?;
+    endgame_screen(&mut term, &game, high, new_high, &rx)?;
 
     drop(term);
     match game.over {

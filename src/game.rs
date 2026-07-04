@@ -667,6 +667,43 @@ impl Game {
         }
     }
 
+    /// Advance one turn of the world: monsters chase the player. Mirrors the
+    /// timed routine @0x48b8 — each alive, non-blocker monster in the current
+    /// room steps one cell toward the player (8-directional), and strikes if it
+    /// reaches them.
+    pub fn tick(&mut self) {
+        if self.over.is_some() {
+            return;
+        }
+        let (prow, pcol, cur) = (self.prow, self.pcol, self.current);
+        for i in 0..self.monster_defs.len() {
+            let m = &self.monsters[i];
+            if !m.alive || self.monster_defs[i].blocker || m.room != cur {
+                continue;
+            }
+            let dr = (prow as isize - m.row as isize).signum();
+            let dc = (pcol as isize - m.col as isize).signum();
+            let nr = (m.row as isize + dr).clamp(0, ROOM_H as isize - 1) as usize;
+            let nc = (m.col as isize + dc).clamp(0, ROOM_W as isize - 1) as usize;
+            if nr == prow && nc == pcol {
+                self.monster_strikes(i); // caught the player
+            } else if self.is_floor(nr, nc) && self.monster_at(nr, nc).is_none() {
+                self.monsters[i].row = nr;
+                self.monsters[i].col = nc;
+            }
+        }
+    }
+
+    fn monster_strikes(&mut self, mi: usize) {
+        let name = self.monster_defs[mi].name.clone();
+        if self.has("HELMET") {
+            self.message = format!("The {} attacks — your Helmet protects you!", name);
+        } else {
+            self.message = format!("The {} strikes you!", name);
+            self.take_hit(15);
+        }
+    }
+
     fn take_hit(&mut self, dmg: i32) {
         self.hp -= dmg;
         if self.hp <= 0 {
@@ -910,5 +947,59 @@ mod stage_b_tests {
         give(&mut g2, "NECKLACE");
         g2.command("JUMP");
         assert_eq!(g2.over, None);
+    }
+}
+
+#[cfg(test)]
+mod movement_tests {
+    use super::*;
+    use crate::rooms;
+
+    fn game() -> Game {
+        Game::new(
+            rooms::parse_maps(include_str!("../assets/maps.txt")),
+            crate::data::load_items(include_str!("../assets/items.txt")),
+            crate::data::load_monsters(include_str!("../assets/monsters.txt")),
+        )
+    }
+
+    #[test]
+    fn gate_and_furniture_block() {
+        let g = game();
+        // Courtyard bottom row has the gate (═), which must NOT be floor.
+        let gate_row = ROOM_H - 1;
+        let has_nonfloor = (0..ROOM_W).any(|c| !g.rooms[0].is_floor(gate_row, c)
+            && g.rooms[0].cell2(gate_row, c) != ' ');
+        assert!(has_nonfloor, "gate row should contain blocking cells");
+    }
+
+    #[test]
+    fn monster_chases_player() {
+        let mut g = game();
+        let bi = g.monster_defs.iter().position(|m| m.name == "BAT").unwrap();
+        g.current = g.monsters[bi].room;
+        // Put the player a few cells away from the bat on open floor.
+        let (mr, mc) = (g.monsters[bi].row, g.monsters[bi].col);
+        // Find a floor cell offset from the monster to stand on.
+        if let Some((pr, pc)) = g.nearest_floor(mr.saturating_sub(4), mc) {
+            g.prow = pr;
+            g.pcol = pc;
+            let before = (g.monsters[bi].row as isize - pr as isize).abs()
+                + (g.monsters[bi].col as isize - pc as isize).abs();
+            g.tick();
+            let after = (g.monsters[bi].row as isize - pr as isize).abs()
+                + (g.monsters[bi].col as isize - pc as isize).abs();
+            assert!(after <= before, "monster should move toward (or reach) the player");
+        }
+    }
+
+    #[test]
+    fn blockers_do_not_chase() {
+        let mut g = game();
+        let vi = g.monster_defs.iter().position(|m| m.name == "VAMPIRE").unwrap();
+        g.current = g.monsters[vi].room;
+        let pos = (g.monsters[vi].row, g.monsters[vi].col);
+        g.tick();
+        assert_eq!((g.monsters[vi].row, g.monsters[vi].col), pos, "vampire is a static blocker");
     }
 }
