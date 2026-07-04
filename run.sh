@@ -20,6 +20,11 @@ if [[ ! -x "$BIN" || "src/main.rs" -nt "$BIN" ]]; then
 fi
 
 RUN="$PWD/$BIN"
+
+# Graphical DOS view (its own SDL window; no terminal wrapper).
+if [[ "${1:-}" == "--dos" || "${CASTLE_DOS:-}" == 1 ]]; then
+    exec "$RUN" --dos
+fi
 # Keep the window open after the game exits so you can read the final screen.
 WRAP="'$RUN'; printf '\n[game over — press any key to close] '; read -rsn1"
 
