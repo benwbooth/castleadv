@@ -10,12 +10,24 @@ pub const PLAYER_GLYPH: char = '☺'; // CP437 0x01, the "little guy"
 pub const PERFECT_SCORE: i32 = 1550;
 pub const PLAYER_MAX_HP: i32 = 100;
 
+// Puzzle geography (0-based room indices), from the map topology in REVERSE.md.
+const COURTYARD: usize = 0;
+/// The dungeon/winding-passage cluster (rooms 75-83). Entry is a locked, dark,
+/// trap-protected door — needs KEY + LAMP + NECKLACE (per Castle.tip.txt).
+const DUNGEON_LO: usize = 74;
+const DUNGEON_HI: usize = 82;
+/// Secret passage: room 77 (idx 76) → King's Secret room 83 (idx 82), revealed
+/// only after WAVE WAND.
+const SECRET_ROOM: usize = 76;
+const SCEPTER_ROOM: usize = 82;
+/// Dark rooms needing the LAMP (kitchen + the secret winding passage).
+const DARK_ROOMS: &[usize] = &[8, 76];
+
 /// Where an item currently is.
 #[derive(Clone, Copy, PartialEq)]
 pub enum Loc {
     Room(usize), // 0-based room index
     Carried,
-    Gone,
 }
 
 pub struct ItemState {
@@ -44,6 +56,8 @@ pub struct Game {
     pub monsters: Vec<MonsterState>,
     pub message: String,
     pub over: Option<bool>, // Some(true)=escaped, Some(false)=quit/dead
+    pub necklace_worn: bool,
+    pub wand_waved: bool,
     rng_state: u32,
 }
 
@@ -85,8 +99,20 @@ impl Game {
             monsters,
             message: String::from("You are trapped in the castle. Find a way to escape!"),
             over: None,
+            necklace_worn: false,
+            wand_waved: false,
             rng_state: 0x2545_F491,
         };
+        // The FAIRY has no fixed room in the DATA (room 0 = dynamic); it guards
+        // the DIAMOND (room 57). Place it on the diamond's cell so the treasure
+        // is literally "behind the fairy" until PLAY HARP removes it.
+        if let Some(fi) = MONSTERS.iter().position(|m| m.name == "FAIRY") {
+            if let Some(di) = ITEMS.iter().position(|i| i.name == "DIAMOND") {
+                g.monsters[fi].room = ITEMS[di].room - 1;
+                g.monsters[fi].row = ITEMS[di].row;
+                g.monsters[fi].col = ITEMS[di].col;
+            }
+        }
         if let Some((r, c)) = g.nearest_floor(ROOM_H - 3, ROOM_W / 2) {
             g.prow = r;
             g.pcol = c;
@@ -227,20 +253,51 @@ impl Game {
     }
 
     fn try_exit(&mut self, dir: Dir) {
-        match self.room().exit(dir) {
-            Some(dest) => {
-                let arrival = match dir {
-                    Dir::North => Dir::South,
-                    Dir::South => Dir::North,
-                    Dir::East => Dir::West,
-                    Dir::West => Dir::East,
-                };
-                self.current = dest;
-                self.place_at_arrival(arrival);
-                self.message = self.room().description.clone();
+        let dest = match self.room().exit(dir) {
+            Some(d) => d,
+            None => {
+                self.message = String::from("You can't go that way.");
+                return;
             }
-            None => self.message = String::from("You can't go that way."),
+        };
+        if let Err(msg) = self.gate(dest) {
+            self.message = msg;
+            return;
         }
+        let arrival = match dir {
+            Dir::North => Dir::South,
+            Dir::South => Dir::North,
+            Dir::East => Dir::West,
+            Dir::West => Dir::East,
+        };
+        self.current = dest;
+        self.place_at_arrival(arrival);
+        self.message = self.room().description.clone();
+    }
+
+    /// Can the player enter `dest` from the current room? Returns the blocking
+    /// message if not (locked door, darkness, unrevealed secret passage).
+    fn gate(&self, dest: usize) -> Result<(), String> {
+        let in_dungeon = |r: usize| (DUNGEON_LO..=DUNGEON_HI).contains(&r);
+
+        // Locked, trap-protected dungeon door (entering the cluster from outside).
+        if in_dungeon(dest) && !in_dungeon(self.current) {
+            if !self.has("KEY") {
+                return Err("The dungeon door is locked. You need a Key.".into());
+            }
+            if !self.has("NECKLACE") {
+                return Err("Deadly traps guard the way. You need protection first!".into());
+            }
+        }
+        // The secret passage to the King's Secret room, revealed by WAVE WAND.
+        if self.current == SECRET_ROOM && dest == SCEPTER_ROOM && !self.wand_waved {
+            return Err("A solid stone wall blocks the way.".into());
+        }
+        // Dark rooms need the lamp.
+        if DARK_ROOMS.contains(&dest) && !self.has("LAMP") {
+            return Err("It's too dark to go that way!".into());
+        }
+        Ok(())
     }
 
     fn place_at_arrival(&mut self, arrival: Dir) {
@@ -284,7 +341,122 @@ impl Game {
             "GET" | "TAKE" => self.cmd_get(noun),
             "DROP" | "THROW" => self.cmd_drop(noun),
             "LOOK" | "SEARCH" | "EXAMINE" => self.cmd_look(noun),
+            "WAVE" => self.cmd_wave(noun),
+            "SHOW" => self.cmd_show(noun),
+            "PLAY" => self.cmd_play(noun),
+            "READ" => self.cmd_read(noun),
+            "WEAR" => self.cmd_wear(noun),
+            "OPEN" | "UNLOCK" => self.cmd_open(noun),
+            "JUMP" => self.cmd_jump(),
             _ => self.message = String::from("What???"),
+        }
+    }
+
+    /// Index of a live blocker/monster of the given name in the current room.
+    fn monster_here(&self, name: &str) -> Option<usize> {
+        MONSTERS.iter().enumerate().find_map(|(i, d)| {
+            (d.name == name && self.monsters[i].alive && self.monsters[i].room == self.current)
+                .then_some(i)
+        })
+    }
+
+    fn cmd_wave(&mut self, noun: &str) {
+        if noun.starts_with("SCEPTER") {
+            if !self.has("SCEPTER") {
+                self.message = "You don't have it!".into();
+            } else if self.current == COURTYARD {
+                self.over = Some(true);
+                self.message = "The Gate opens by itself! You've Escaped the Castle!".into();
+            } else {
+                self.message = "As you wave the scepter... Nothing Happens!".into();
+            }
+        } else if noun.starts_with("WAND") {
+            if !self.has("MAGIC WAND") {
+                self.message = "You don't have it!".into();
+            } else if self.current == SECRET_ROOM {
+                self.wand_waved = true;
+                self.message = "*Puff* of smoke! A Secret passage is revealed to the south!".into();
+            } else {
+                self.message = "As you wave the wand... Nothing Happens!".into();
+            }
+        } else {
+            self.message = "You look awful Silly waving that!".into();
+        }
+    }
+
+    fn cmd_show(&mut self, noun: &str) {
+        if !noun.starts_with("CROSS") {
+            self.message = "There's not anyone to show it to!".into();
+            return;
+        }
+        if !self.has("HOLY CROSS") {
+            self.message = "You don't have it!".into();
+        } else if let Some(mi) = self.monster_here("VAMPIRE") {
+            self.monsters[mi].alive = false;
+            self.message = "The vampire sees the holy cross and disappears!".into();
+        } else {
+            self.message = "There's no one to show it to!".into();
+        }
+    }
+
+    fn cmd_play(&mut self, noun: &str) {
+        if !noun.starts_with("HARP") {
+            self.message = "You can't play that!".into();
+            return;
+        }
+        if !self.has("HARP") {
+            self.message = "You don't have it!".into();
+        } else if let Some(mi) = self.monster_here("FAIRY") {
+            self.monsters[mi].alive = false;
+            self.message = "The fairy likes the music and leaves!".into();
+        } else {
+            self.message = "The Harp makes Beautiful Music!".into();
+        }
+    }
+
+    fn cmd_read(&mut self, noun: &str) {
+        if !noun.is_empty() && !noun.starts_with("BOOK") {
+            self.message = "You can't read That!".into();
+            return;
+        }
+        if !self.has("BOOK") {
+            self.message = "You don't have a book!".into();
+        } else if !self.has("EYE GLASSES") {
+            self.message = "You can't see well enough. It's all Blurry.".into();
+        } else {
+            self.message = "The book reads:  `Wave Scepter'".into();
+        }
+    }
+
+    fn cmd_wear(&mut self, noun: &str) {
+        if noun.starts_with("NECKLACE") && self.has("NECKLACE") {
+            self.necklace_worn = true;
+            self.message = "You put on the necklace. On the back it says: Protection from Traps.".into();
+        } else if noun.starts_with("HELMET") && self.has("HELMET") {
+            self.message = "You put on the helmet.".into();
+        } else {
+            self.message = "You don't have it!".into();
+        }
+    }
+
+    fn cmd_open(&mut self, noun: &str) {
+        if noun.starts_with("DOOR") || noun.starts_with("GATE") {
+            self.message = if self.has("KEY") {
+                "You unlock it with the Key.".into()
+            } else {
+                "It's locked Magically.".into()
+            };
+        } else {
+            self.message = "You can't open that.".into();
+        }
+    }
+
+    fn cmd_jump(&mut self) {
+        if self.has("NECKLACE") {
+            self.message = "I don't think it's safe to Jump here!".into();
+        } else {
+            self.over = Some(false);
+            self.message = "You have sprung a Trap!! The room fills with water and you drowned!".into();
         }
     }
 
@@ -324,14 +496,22 @@ impl Game {
     }
 
     fn cmd_look(&mut self, noun: &str) {
-        // Searching furniture reveals a concealed item hidden in this room.
-        if let Some(i) = ITEMS.iter().enumerate().find_map(|(i, d)| {
-            (d.concealed && !self.items[i].found && self.items[i].loc == Loc::Room(self.current))
-                .then_some(i)
-        }) {
-            self.items[i].found = true;
-            self.message = format!("You found a {}!", ITEMS[i].name);
+        // LOOK BALL (crystal ball) hints at the scepter's location.
+        if noun.starts_with("BALL") && self.has("CRYSTAL BALL") {
+            self.message =
+                "In the Crystal Ball.... you see a man in a winding passage with a Wand.".into();
             return;
+        }
+        // Searching furniture/scenery reveals a concealed item hidden here.
+        if !noun.is_empty() {
+            if let Some(i) = ITEMS.iter().enumerate().find_map(|(i, d)| {
+                (d.concealed && !self.items[i].found && self.items[i].loc == Loc::Room(self.current))
+                    .then_some(i)
+            }) {
+                self.items[i].found = true;
+                self.message = format!("You found a {}!", ITEMS[i].name);
+                return;
+            }
         }
         if noun.is_empty() {
             self.message = self.room().description.clone();
@@ -500,5 +680,110 @@ mod tests {
         }
         assert!(!g.monsters[bi].alive, "bat should die");
         assert!(g.score >= 10, "kill should award strength points");
+    }
+}
+
+#[cfg(test)]
+mod stage_b_tests {
+    use super::*;
+    use crate::rooms;
+
+    fn game() -> Game {
+        Game::new(rooms::parse(include_bytes!("../assets/CASTLE.RAN")))
+    }
+    fn give(g: &mut Game, name: &str) {
+        let i = ITEMS.iter().position(|d| d.name == name).unwrap();
+        g.items[i].loc = Loc::Carried;
+        g.items[i].found = true;
+    }
+
+    #[test]
+    fn wave_scepter_in_courtyard_wins() {
+        let mut g = game();
+        give(&mut g, "SCEPTER");
+        g.current = COURTYARD;
+        g.command("WAVE SCEPTER");
+        assert_eq!(g.over, Some(true), "{}", g.message);
+    }
+
+    #[test]
+    fn scepter_only_works_at_the_gate() {
+        let mut g = game();
+        give(&mut g, "SCEPTER");
+        g.current = 5; // not the courtyard
+        g.command("WAVE SCEPTER");
+        assert_eq!(g.over, None);
+        assert!(g.message.contains("Nothing"));
+    }
+
+    #[test]
+    fn dungeon_door_needs_key_and_necklace() {
+        let g0 = game();
+        // A transition from outside into the dungeon cluster.
+        assert!(g0.gate(DUNGEON_LO).is_err(), "no key -> locked");
+
+        let mut g = game();
+        give(&mut g, "KEY");
+        assert!(g.gate(DUNGEON_LO).is_err(), "key but no necklace -> traps");
+        give(&mut g, "NECKLACE");
+        assert!(g.gate(DUNGEON_LO).is_ok(), "key+necklace -> open");
+    }
+
+    #[test]
+    fn secret_passage_needs_wand() {
+        let mut g = game();
+        g.current = SECRET_ROOM;
+        assert!(g.gate(SCEPTER_ROOM).is_err(), "wall blocks before waving");
+        give(&mut g, "MAGIC WAND");
+        g.command("WAVE WAND");
+        assert!(g.wand_waved);
+        assert!(g.gate(SCEPTER_ROOM).is_ok(), "passage open after WAVE WAND");
+    }
+
+    #[test]
+    fn cross_banishes_vampire() {
+        let mut g = game();
+        let vi = MONSTERS.iter().position(|m| m.name == "VAMPIRE").unwrap();
+        g.current = g.monsters[vi].room;
+        give(&mut g, "HOLY CROSS");
+        assert!(g.monsters[vi].alive);
+        g.command("SHOW CROSS");
+        assert!(!g.monsters[vi].alive, "{}", g.message);
+    }
+
+    #[test]
+    fn harp_removes_fairy_revealing_diamond() {
+        let mut g = game();
+        let fi = MONSTERS.iter().position(|m| m.name == "FAIRY").unwrap();
+        g.current = g.monsters[fi].room; // diamond's room
+        give(&mut g, "HARP");
+        g.command("PLAY HARP");
+        assert!(!g.monsters[fi].alive);
+        // Diamond now reachable in this room.
+        assert!(ITEMS.iter().zip(&g.items).any(|(d, s)|
+            d.name == "DIAMOND" && s.loc == Loc::Room(g.current)));
+    }
+
+    #[test]
+    fn read_book_requires_glasses() {
+        let mut g = game();
+        give(&mut g, "BOOK");
+        g.command("READ BOOK");
+        assert!(g.message.contains("Blurry"));
+        give(&mut g, "EYE GLASSES");
+        g.command("READ BOOK");
+        assert!(g.message.contains("Wave Scepter"));
+    }
+
+    #[test]
+    fn jump_trap_kills_without_necklace() {
+        let mut g = game();
+        g.command("JUMP");
+        assert_eq!(g.over, Some(false));
+
+        let mut g2 = game();
+        give(&mut g2, "NECKLACE");
+        g2.command("JUMP");
+        assert_eq!(g2.over, None);
     }
 }

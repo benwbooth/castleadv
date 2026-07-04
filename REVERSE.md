@@ -206,8 +206,11 @@ the Rust port rather than emulated:
 - [x] Item pickup on contact; concealed items via search; inventory
 - [x] Combat (sword/helmet gates, approx damage); monster HP=strength; blockers
 - [x] Scoring (treasures + kills tuned to perfect 1550); HP; win/lose/quit end
-- [ ] Remaining verbs: WAVE/READ/PLAY/SHOW/OPEN/UNLOCK/WEAR/FILL/POUR/DRINK/etc.
-- [ ] Item effects & puzzles: lamp/dark rooms, key/locked doors, cross→vampire,
-      harp→fairy, wand→secret passage, eyeglasses→book, necklace→traps
-- [ ] Win sequence: assemble key+necklace+wand+lamp → scepter → WAVE at gate
-- [ ] SAVE/LOAD; high-score persistence; intro screen + music (optional)
+- [x] Verbs: WAVE/SHOW/PLAY/READ/WEAR/OPEN/UNLOCK/JUMP (+ Stage A verbs)
+- [x] Item effects & puzzles: lamp/dark rooms, key+necklace locked dungeon door,
+      SHOW CROSS→vampire, PLAY HARP→fairy (reveals diamond), WAVE WAND→secret
+      passage, READ BOOK needs EYE GLASSES, LOOK BALL hint, JUMP trap
+- [x] Win sequence: KEY+NECKLACE open dungeon → WAVE WAND in winding passage →
+      SCEPTER (room 83) → WAVE SCEPTER in courtyard → escape. Topology from map.
+- [ ] SAVE/LOAD; high-score persistence; intro screen + music (optional polish)
+- [ ] Optional: refine combat/score numerics (currently approximated)
