@@ -36,6 +36,11 @@ if ! TERM_BIN="$(pick_term)"; then
     exec "$RUN"
 fi
 
+# Silence the terminal emulator's own Qt-multimedia PipeWire probe warnings
+# (konsole prints "Couldn't load pipewire-0.3" — unrelated to the game's audio,
+# which goes through ALSA/rodio).
+export QT_LOGGING_RULES="qt.multimedia.*=false"
+
 echo "Launching in $(basename "$TERM_BIN")..."
 case "$(basename "$TERM_BIN")" in
     gnome-terminal)  exec "$TERM_BIN" -- bash -c "$WRAP" ;;
