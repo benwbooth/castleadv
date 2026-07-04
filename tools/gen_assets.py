@@ -37,8 +37,9 @@ def gen_maps(cp):
     for i in range(83):
         rec = d[i * REC:(i + 1) * REC]
         tail = rec[G:].decode("cp437")
-        exits = re.findall(r"([NSEW])(\d+)", tail)
-        desc = " ".join(re.sub(r"[NSEW]\d+", "", tail).split())
+        # Exits include U/D staircases (e.g. "U23" = up-stairs to room 23).
+        exits = re.findall(r"([NSEWUD])(\d+)", tail)
+        desc = " ".join(re.sub(r"[NSEWUD]\d+", "", tail).split())
         out.append(f"ROOM {i+1} | {desc}")
         out.append("+" + "-" * W + "+")
         for r in range(H):

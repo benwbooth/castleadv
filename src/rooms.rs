@@ -13,8 +13,12 @@ pub const ROOM_W: usize = 24;
 pub const ROOM_H: usize = 18;
 pub const NUM_ROOMS: usize = 83;
 
-/// The wall glyph (CP437 0xB2 ▓). Blocks movement.
-pub const WALL: char = '▓';
+/// The only walkable cell is the floor: a space (CASTLE.EXE compares the target
+/// character against var[0x10ca]=32). Every other glyph — wall, gate, fountain,
+/// furniture — blocks. `U`/`D` cells are staircases.
+pub const FLOOR: char = ' ';
+pub const STAIR_UP: char = 'U';
+pub const STAIR_DOWN: char = 'D';
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Dir {
@@ -41,8 +45,11 @@ pub struct Room {
     /// ROOM_W * ROOM_H display chars.
     pub cells: Vec<char>,
     pub description: String,
-    /// Destination room index (0-based) per direction.
+    /// Destination room index (0-based) per N/S/E/W direction.
     pub exits: [Option<usize>; 4],
+    /// Up/down staircase destinations (0-based), reached by the `U`/`D` cells.
+    pub up: Option<usize>,
+    pub down: Option<usize>,
 }
 
 impl Room {
@@ -51,9 +58,10 @@ impl Room {
         self.cells[row * ROOM_W + col]
     }
 
+    /// A cell blocks movement unless it's the floor or a staircase.
     #[inline]
-    pub fn is_wall(&self, row: usize, col: usize) -> bool {
-        self.cell2(row, col) == WALL
+    pub fn is_floor(&self, row: usize, col: usize) -> bool {
+        self.cell2(row, col) == FLOOR
     }
 
     #[inline]
@@ -101,31 +109,37 @@ pub fn parse_maps(text: &str) -> Vec<Room> {
 
         // Find the EXITS line (skip trailing border).
         let mut exits: [Option<usize>; 4] = [None; 4];
+        let mut up = None;
+        let mut down = None;
         for l in lines.by_ref() {
             let l = l.trim();
             if l.starts_with('+') {
                 continue;
             }
             if let Some(ex) = l.strip_prefix("EXITS") {
-                parse_exits(ex, &mut exits);
+                parse_exits(ex, &mut exits, &mut up, &mut down);
                 break;
             }
             if l.is_empty() {
                 break;
             }
         }
-        rooms.push(Room { cells, description, exits });
+        rooms.push(Room { cells, description, exits, up, down });
     }
     rooms
 }
 
-fn parse_exits(s: &str, exits: &mut [Option<usize>; 4]) {
+fn parse_exits(s: &str, exits: &mut [Option<usize>; 4], up: &mut Option<usize>, down: &mut Option<usize>) {
     for tok in s.split_whitespace() {
         let b = tok.as_bytes();
-        if let Some(dir) = Dir::from_letter(b[0]) {
-            if let Ok(n) = tok[1..].parse::<usize>() {
-                if (1..=NUM_ROOMS).contains(&n) {
-                    exits[dir as usize] = Some(n - 1);
+        let dest = tok[1..].parse::<usize>().ok().filter(|n| (1..=NUM_ROOMS).contains(n));
+        let Some(dest) = dest else { continue };
+        match b[0] {
+            b'U' => *up = Some(dest - 1),
+            b'D' => *down = Some(dest - 1),
+            _ => {
+                if let Some(dir) = Dir::from_letter(b[0]) {
+                    exits[dir as usize] = Some(dest - 1);
                 }
             }
         }

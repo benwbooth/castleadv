@@ -10,7 +10,17 @@
 //! Combat damage per ram = INT(RND*100)+1 (1..100), matching the disassembly.
 
 use crate::data::{ItemDef, MonsterDef};
-use crate::rooms::{Dir, Room, ROOM_H, ROOM_W, WALL};
+use crate::rooms;
+use crate::rooms::{Dir, Room, ROOM_H, ROOM_W};
+
+/// The sound/effect a step produces, so the UI can play the right cue.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum StepFx {
+    None,
+    Moved,   // footstep onto floor
+    Bumped,  // hit a wall/obstacle — the authentic beep
+    Changed, // moved to a new room / up-or-down stairs
+}
 
 pub const PLAYER_GLYPH: char = '☺'; // CP437 0x01, the "little guy"
 pub const PERFECT_SCORE: i32 = 1550;
@@ -151,8 +161,8 @@ impl Game {
     }
 
     // ---- geometry ----------------------------------------------------------
-    fn wall_at(&self, r: usize, c: usize) -> bool {
-        self.rooms[self.current].is_wall(r, c)
+    fn is_floor(&self, r: usize, c: usize) -> bool {
+        self.rooms[self.current].is_floor(r, c)
     }
 
     fn nearest_floor(&self, tr: usize, tc: usize) -> Option<(usize, usize)> {
@@ -163,7 +173,7 @@ impl Game {
                     let c = tc as isize + dc;
                     if r >= 0 && c >= 0 && (r as usize) < ROOM_H && (c as usize) < ROOM_W {
                         let (r, c) = (r as usize, c as usize);
-                        if !self.wall_at(r, c) {
+                        if self.is_floor(r, c) {
                             return Some((r, c));
                         }
                     }
@@ -173,41 +183,19 @@ impl Game {
         None
     }
 
-    fn door_on_edge(&self, room: usize, edge: Dir) -> Option<usize> {
-        let rm = &self.rooms[room];
-        let mut gaps = Vec::new();
-        match edge {
-            Dir::North | Dir::South => {
-                let r = if edge == Dir::North { 0 } else { ROOM_H - 1 };
-                for c in 0..ROOM_W {
-                    if rm.cell2(r, c) != WALL {
-                        gaps.push(c);
-                    }
-                }
-            }
-            Dir::East | Dir::West => {
-                let c = if edge == Dir::West { 0 } else { ROOM_W - 1 };
-                for r in 0..ROOM_H {
-                    if rm.cell2(r, c) != WALL {
-                        gaps.push(r);
-                    }
-                }
-            }
-        }
-        (!gaps.is_empty()).then(|| gaps[gaps.len() / 2])
-    }
-
     // ---- movement ----------------------------------------------------------
-    /// Step by (drow, dcol) each in {-1,0,1}. Handles walls, item pickup,
-    /// combat, and room transitions.
-    pub fn step(&mut self, drow: isize, dcol: isize) {
+    /// Step by (drow, dcol) each in {-1,0,1}. Returns the effect so the caller
+    /// can play the right sound. Rules match CASTLE.EXE's move_exec (@0x3c3e):
+    /// only the floor (space) is walkable; `U`/`D` cells are stairs; anything
+    /// else blocks with a beep.
+    pub fn step(&mut self, drow: isize, dcol: isize) -> StepFx {
         if self.over.is_some() {
-            return;
+            return StepFx::None;
         }
         let nr = self.prow as isize + drow;
         let nc = self.pcol as isize + dcol;
 
-        // Leaving the room bounds -> take the matching exit.
+        // Leaving the room bounds -> take the matching N/S/E/W exit.
         if nr < 0 || nr >= ROOM_H as isize || nc < 0 || nc >= ROOM_W as isize {
             let dir = if nr < 0 {
                 Dir::North
@@ -218,69 +206,77 @@ impl Game {
             } else {
                 Dir::East
             };
-            self.try_exit(dir);
-            return;
+            return self.try_exit(dir);
         }
         let (nr, nc) = (nr as usize, nc as usize);
 
-        // Monster in the way?
+        // Monster in the way? Ram it.
         if let Some(mi) = self.monster_at(nr, nc) {
             self.attack(mi);
-            return;
+            return StepFx::Bumped;
         }
-        // Item to pick up on contact?
+        // Item on the target cell? Pick it up and move onto it.
         if let Some(ii) = self.visible_item_at(nr, nc) {
             self.pickup(ii);
             self.prow = nr;
             self.pcol = nc;
-            return;
+            return StepFx::Moved;
         }
-        if self.wall_at(nr, nc) {
-            return; // blocked
-        }
-        self.prow = nr;
-        self.pcol = nc;
-
-        // Stepping onto an open edge cell continues through a door.
-        let edge = if self.prow == 0 {
-            Some(Dir::North)
-        } else if self.prow == ROOM_H - 1 {
-            Some(Dir::South)
-        } else if self.pcol == 0 {
-            Some(Dir::West)
-        } else if self.pcol == ROOM_W - 1 {
-            Some(Dir::East)
-        } else {
-            None
-        };
-        if let Some(d) = edge {
-            if self.room().exit(d).is_some() {
-                self.try_exit(d);
+        // Staircase cells transition up/down.
+        match self.rooms[self.current].cell2(nr, nc) {
+            rooms::STAIR_UP => return self.take_stairs(true),
+            rooms::STAIR_DOWN => return self.take_stairs(false),
+            rooms::FLOOR => {
+                self.prow = nr;
+                self.pcol = nc;
+                StepFx::Moved
             }
+            _ => StepFx::Bumped, // wall / gate / fountain / furniture
         }
     }
 
-    fn try_exit(&mut self, dir: Dir) {
+    fn take_stairs(&mut self, up: bool) -> StepFx {
+        let dest = if up { self.room().up } else { self.room().down };
+        match dest {
+            Some(d) => {
+                self.current = d;
+                let (r, c) = self.nearest_floor(ROOM_H / 2, ROOM_W / 2).unwrap_or((ROOM_H / 2, ROOM_W / 2));
+                self.prow = r;
+                self.pcol = c;
+                self.message = self.room().description.clone();
+                StepFx::Changed
+            }
+            None => StepFx::Bumped,
+        }
+    }
+
+    fn try_exit(&mut self, dir: Dir) -> StepFx {
         let dest = match self.room().exit(dir) {
             Some(d) => d,
             None => {
                 self.message = String::from("You can't go that way.");
-                return;
+                return StepFx::Bumped;
             }
         };
         if let Err(msg) = self.gate(dest) {
             self.message = msg;
-            return;
+            return StepFx::Bumped;
         }
-        let arrival = match dir {
-            Dir::North => Dir::South,
-            Dir::South => Dir::North,
-            Dir::East => Dir::West,
-            Dir::West => Dir::East,
+        // Enter at the opposite edge, keeping the perpendicular coordinate so we
+        // arrive lined up with the door we walked through (CASTLE.EXE wraps the
+        // crossing coordinate to the far edge and preserves the other one).
+        let (tr, tc) = match dir {
+            Dir::North => (ROOM_H - 1, self.pcol),
+            Dir::South => (0, self.pcol),
+            Dir::West => (self.prow, ROOM_W - 1),
+            Dir::East => (self.prow, 0),
         };
         self.current = dest;
-        self.place_at_arrival(arrival);
+        let (r, c) = self.nearest_floor(tr, tc).unwrap_or((ROOM_H / 2, ROOM_W / 2));
+        self.prow = r;
+        self.pcol = c;
         self.message = self.room().description.clone();
+        StepFx::Changed
     }
 
     /// Can the player enter `dest` from the current room? Returns the blocking
@@ -306,19 +302,6 @@ impl Game {
             return Err("It's too dark to go that way!".into());
         }
         Ok(())
-    }
-
-    fn place_at_arrival(&mut self, arrival: Dir) {
-        let dest = self.current;
-        let (tr, tc) = match arrival {
-            Dir::North => (1, self.door_on_edge(dest, Dir::North).unwrap_or(ROOM_W / 2)),
-            Dir::South => (ROOM_H - 2, self.door_on_edge(dest, Dir::South).unwrap_or(ROOM_W / 2)),
-            Dir::West => (self.door_on_edge(dest, Dir::West).unwrap_or(ROOM_H / 2), 1),
-            Dir::East => (self.door_on_edge(dest, Dir::East).unwrap_or(ROOM_H / 2), ROOM_W - 2),
-        };
-        let (r, c) = self.nearest_floor(tr, tc).unwrap_or((ROOM_H / 2, ROOM_W / 2));
-        self.prow = r;
-        self.pcol = c;
     }
 
     // ---- typed commands ----------------------------------------------------
@@ -737,7 +720,7 @@ mod tests {
         assert_eq!(g.current, 0);
         assert_eq!(g.hp, PLAYER_MAX_HP);
         assert_eq!(g.score, BASE_SCORE);
-        assert!(!g.wall_at(g.prow, g.pcol), "player must start on floor");
+        assert!(g.is_floor(g.prow, g.pcol), "player must start on floor");
     }
 
     #[test]

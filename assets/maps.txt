@@ -71,7 +71,7 @@ ROOM 3 | You are in The Welcome Hall. This room was used to welcome guests. Ther
 +------------------------+
 EXITS N7 S2 E5 W4
 
-ROOM 4 | You are in The West Ballroom. There are arch ways to the north & east;a spiral staircase in onecorner. U20
+ROOM 4 | You are in The West Ballroom. There are arch ways to the north & east;a spiral staircase in onecorner.
 +------------------------+
 |         ▓    ▓         |
 | ▓▓▓▓▓▓▓▓▓    ▓▓▓▓▓▓▓▓▓ |
@@ -92,9 +92,9 @@ ROOM 4 | You are in The West Ballroom. There are arch ways to the north & east;a
 | ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓ |
 |                        |
 +------------------------+
-EXITS N8 E3
+EXITS N8 E3 U20
 
-ROOM 5 | You are in The East Ballroom. There are arch ways to the north & west;a spiral staircase in onecorner. U21
+ROOM 5 | You are in The East Ballroom. There are arch ways to the north & west;a spiral staircase in onecorner.
 +------------------------+
 |         ▓    ▓         |
 | ▓▓▓▓▓▓▓▓▓    ▓▓▓▓▓▓▓▓▓ |
@@ -115,7 +115,7 @@ ROOM 5 | You are in The East Ballroom. There are arch ways to the north & west;a
 | ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓ |
 |                        |
 +------------------------+
-EXITS N6 W3
+EXITS N6 W3 U21
 
 ROOM 6 | You are in the East Dining room. The large opening to the east leadsto the garden patio.
 +------------------------+
@@ -140,7 +140,7 @@ ROOM 6 | You are in the East Dining room. The large opening to the east leadsto 
 +------------------------+
 EXITS N12 S5 E18 W7
 
-ROOM 7 | You are in The Central Hall. Exits are in all directions. There is a large spiral staircase in the middle. U23
+ROOM 7 | You are in The Central Hall. Exits are in all directions. There is a large spiral staircase in the middle.
 +------------------------+
 |         ▓    ▓         |
 | ▓▓▓▓▓▓▓▓▓    ▓▓▓▓▓▓▓▓▓ |
@@ -161,7 +161,7 @@ ROOM 7 | You are in The Central Hall. Exits are in all directions. There is a la
 | ▓▓▓▓▓▓▓▓▓    ▓▓▓▓▓▓▓▓▓ |
 |         ▓    ▓         |
 +------------------------+
-EXITS N13 S3 E6 W8
+EXITS N13 S3 E6 W8 U23
 
 ROOM 8 | You are in the West Dining room. There 2 doorways to the north, & archways to the east & south.
 +------------------------+
@@ -232,7 +232,7 @@ ROOM 10 | You are in The Chef's Quarters. There is a small desk & a Bed here.
 +------------------------+
 EXITS W9
 
-ROOM 11 | You are in the Storage room. There are Two largeshelves in the middle,anda Small Staircase in one corner. D68
+ROOM 11 | You are in the Storage room. There are Two largeshelves in the middle,anda Small Staircase in one corner.
 +------------------------+
 |                        |
 |                        |
@@ -253,7 +253,7 @@ ROOM 11 | You are in the Storage room. There are Two largeshelves in the middle,
 |          ▓  ▓          |
 |          ▓  ▓          |
 +------------------------+
-EXITS S9
+EXITS S9 D68
 
 ROOM 12 | You are in The Castle Museum. This room was once decorated with many artifacts.
 +------------------------+
@@ -324,7 +324,7 @@ ROOM 14 | You are in the Throne Room. There is a Large Throne at one end of the 
 +------------------------+
 EXITS S13 E16 W15
 
-ROOM 15 | You are In the Kings Dressing room. It was Once Filled with clothes.There is a Staircase in one corner. U31
+ROOM 15 | You are In the Kings Dressing room. It was Once Filled with clothes.There is a Staircase in one corner.
 +------------------------+
 |      ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓ |
 |      ▓               ▓ |
@@ -345,9 +345,9 @@ ROOM 15 | You are In the Kings Dressing room. It was Once Filled with clothes.Th
 |                        |
 |                        |
 +------------------------+
-EXITS E14
+EXITS E14 U31
 
-ROOM 16 | You are in the Queen's Dressing room. It was once filled with clothes.There is a Staircase in one corner. U30
+ROOM 16 | You are in the Queen's Dressing room. It was once filled with clothes.There is a Staircase in one corner.
 +------------------------+
 | ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓      |
 | ▓               ▓      |
@@ -368,7 +368,7 @@ ROOM 16 | You are in the Queen's Dressing room. It was once filled with clothes.
 |                        |
 |                        |
 +------------------------+
-EXITS W14
+EXITS W14 U30
 
 ROOM 17 | You are In The North end of the Castle Garden. It is overgrown with bushes.
 +------------------------+
@@ -439,7 +439,7 @@ ROOM 19 | You are in the center of The upper Hall. There is a statue of the King
 +------------------------+
 EXITS N23 E21 W20
 
-ROOM 20 | You are in the west end of the Upper hall. There is a staircase leading down. D4
+ROOM 20 | You are in the west end of the Upper hall. There is a staircase leading down.
 +------------------------+
 |         ▓    ▓         |
 | ▓▓▓▓▓▓▓▓▓    ▓▓▓▓▓▓▓▓▓▓|
@@ -460,9 +460,9 @@ ROOM 20 | You are in the west end of the Upper hall. There is a staircase leadin
 | ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓|
 |                        |
 +------------------------+
-EXITS N24 E19
+EXITS N24 E19 D4
 
-ROOM 21 | You are in the east end of the Upper Hall. There is a Staircase leading down. D5
+ROOM 21 | You are in the east end of the Upper Hall. There is a Staircase leading down.
 +------------------------+
 |         ▓    ▓         |
 |▓▓▓▓▓▓▓▓▓▓    ▓▓▓▓▓▓▓▓▓ |
@@ -483,7 +483,7 @@ ROOM 21 | You are in the east end of the Upper Hall. There is a Staircase leadin
 |▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓ |
 |                        |
 +------------------------+
-EXITS N22 W19
+EXITS N22 W19 D5
 
 ROOM 22 | You are in The Guards Hall. This room was once used to honor Members of the Royal Guard.
 +------------------------+
@@ -508,7 +508,7 @@ ROOM 22 | You are in The Guards Hall. This room was once used to honor Members o
 +------------------------+
 EXITS N25 S21 E33 W23
 
-ROOM 23 | You are in the Anex Hall.There is a large spiral staircase in the middle. D7
+ROOM 23 | You are in the Anex Hall.There is a large spiral staircase in the middle.
 +------------------------+
 |          ▓  ▓          |
 | ▓▓▓▓▓▓▓▓▓▓  ▓▓▓▓▓▓▓▓▓▓ |
@@ -529,7 +529,7 @@ ROOM 23 | You are in the Anex Hall.There is a large spiral staircase in the midd
 | ▓▓▓▓▓▓▓▓▓    ▓▓▓▓▓▓▓▓▓ |
 |         ▓    ▓         |
 +------------------------+
-EXITS N28 S19 E22 W24
+EXITS N28 S19 E22 W24 D7
 
 ROOM 24 | You are in The Knights Hall. This room was once used to Honor The King's Knights.
 +------------------------+
@@ -554,7 +554,7 @@ ROOM 24 | You are in The Knights Hall. This room was once used to Honor The King
 +------------------------+
 EXITS N26 S20 E23
 
-ROOM 25 | You are in a lower Battlement. There is a staircase at one end. U42
+ROOM 25 | You are in a lower Battlement. There is a staircase at one end.
 +------------------------+
 |               ▓▓▓▓▓▓▓▓ |
 |               ▓      ▓ |
@@ -575,9 +575,9 @@ ROOM 25 | You are in a lower Battlement. There is a staircase at one end. U42
 |                 ▓  ▓   |
 |                 ▓  ▓   |
 +------------------------+
-EXITS S22
+EXITS S22 U42
 
-ROOM 26 | You are In a Lower Battlement. There is a staircase at one end. U45
+ROOM 26 | You are In a Lower Battlement. There is a staircase at one end.
 +------------------------+
 | ▓▓▓▓▓▓▓▓               |
 | ▓      ▓               |
@@ -598,7 +598,7 @@ ROOM 26 | You are In a Lower Battlement. There is a staircase at one end. U45
 | ▓▓▓  ▓▓▓               |
 |   ▓  ▓                 |
 +------------------------+
-EXITS S24
+EXITS S24 U45
 
 ROOM 27 | You are In a Guest room.
 +------------------------+
@@ -669,7 +669,7 @@ ROOM 29 | You are In a Guest Room.
 +------------------------+
 EXITS W28
 
-ROOM 30 | You are in the Queen's Bed room. It was once furnished but is now empty. there is a stair case in one corner. D16
+ROOM 30 | You are in the Queen's Bed room. It was once furnished but is now empty. there is a stair case in one corner.
 +------------------------+
 |                        |
 |                        |
@@ -690,9 +690,9 @@ ROOM 30 | You are in the Queen's Bed room. It was once furnished but is now empt
 |                        |
 |                        |
 +------------------------+
-EXITS W32
+EXITS W32 D16
 
-ROOM 31 | You are In the Kings room. It was once Furnished but is now empty. There is a staircase in one corner. D15
+ROOM 31 | You are In the Kings room. It was once Furnished but is now empty. There is a staircase in one corner.
 +------------------------+
 |                        |
 |                        |
@@ -713,9 +713,9 @@ ROOM 31 | You are In the Kings room. It was once Furnished but is now empty. The
 |                        |
 |                        |
 +------------------------+
-EXITS E32
+EXITS E32 D15
 
-ROOM 32 | You are In a Cooridor. There is a staircase at one end. U34
+ROOM 32 | You are In a Cooridor. There is a staircase at one end.
 +------------------------+
 |                        |
 |         ▓▓▓▓▓▓         |
@@ -736,7 +736,7 @@ ROOM 32 | You are In a Cooridor. There is a staircase at one end. U34
 |         ▓    ▓         |
 |         ▓    ▓         |
 +------------------------+
-EXITS S28 E30 W31
+EXITS S28 E30 W31 U34
 
 ROOM 33 | You are on a Balcony looking over the Castle Gardens.
 +------------------------+
@@ -761,7 +761,7 @@ ROOM 33 | You are on a Balcony looking over the Castle Gardens.
 +------------------------+
 EXITS W22
 
-ROOM 34 | You are In a Cooridor. there is a staircase at on end. D32
+ROOM 34 | You are In a Cooridor. there is a staircase at on end.
 +------------------------+
 |                        |
 |         ▓▓▓▓▓▓         |
@@ -782,7 +782,7 @@ ROOM 34 | You are In a Cooridor. there is a staircase at on end. D32
 |         ▓    ▓         |
 |         ▓    ▓         |
 +------------------------+
-EXITS S41 E40 W39
+EXITS S41 E40 W39 D32
 
 ROOM 35 | You are in a Cooridor.
 +------------------------+
@@ -922,7 +922,7 @@ ROOM 40 | You are in the Yellow room. It is decorated allin Yellow.Now it is emp
 +------------------------+
 EXITS S36 W34
 
-ROOM 41 | You are in a cooridor. There is a staircase at one end. U53
+ROOM 41 | You are in a cooridor. There is a staircase at one end.
 +------------------------+
 |         ▓    ▓         |
 |         ▓    ▓         |
@@ -943,9 +943,9 @@ ROOM 41 | You are in a cooridor. There is a staircase at one end. U53
 |                        |
 |                        |
 +------------------------+
-EXITS N34 E36 W35
+EXITS N34 E36 W35 U53
 
-ROOM 42 | You are in An upper Battlement. There is a staircase in one corner. U49D25
+ROOM 42 | You are in An upper Battlement. There is a staircase in one corner.
 +------------------------+
 |▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓ |
 |                      ▓ |
@@ -966,9 +966,9 @@ ROOM 42 | You are in An upper Battlement. There is a staircase in one corner. U4
 |               ▓      ▓ |
 |               ▓      ▓ |
 +------------------------+
-EXITS S43 W45
+EXITS S43 W45 U49 D25
 
-ROOM 43 | You are In an Upper Battlement. There is a long staircase leading down. D82
+ROOM 43 | You are In an Upper Battlement. There is a long staircase leading down.
 +------------------------+
 |               ▓      ▓ |
 |               ▓      ▓ |
@@ -989,7 +989,7 @@ ROOM 43 | You are In an Upper Battlement. There is a long staircase leading down
 |               ▓      ▓ |
 |               ▓      ▓ |
 +------------------------+
-EXITS N42 S46
+EXITS N42 S46 D82
 
 ROOM 44 | You are in an Upper Batlement.
 +------------------------+
@@ -1014,7 +1014,7 @@ ROOM 44 | You are in an Upper Batlement.
 +------------------------+
 EXITS N45 S47
 
-ROOM 45 | You are in an Upper Battlement. There is a staircase in one corner. U48D26
+ROOM 45 | You are in an Upper Battlement. There is a staircase in one corner.
 +------------------------+
 | ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓|
 | ▓                      |
@@ -1035,7 +1035,7 @@ ROOM 45 | You are in an Upper Battlement. There is a staircase in one corner. U4
 | ▓      ▓               |
 | ▓      ▓               |
 +------------------------+
-EXITS S44 E42
+EXITS S44 E42 U48 D26
 
 ROOM 46 | You are in an Upper Battlement.
 +------------------------+
@@ -1083,7 +1083,7 @@ ROOM 47 | You are in an Upper Battlement.
 +------------------------+
 EXITS N44 E46
 
-ROOM 48 | You are on the Castle wall. There is a stair case leading down in one corner. D45
+ROOM 48 | You are on the Castle wall. There is a stair case leading down in one corner.
 +------------------------+
 | ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓|
 | ▓                      |
@@ -1104,9 +1104,9 @@ ROOM 48 | You are on the Castle wall. There is a stair case leading down in one 
 | ▓      ▓               |
 | ▓      ▓               |
 +------------------------+
-EXITS S61 E49
+EXITS S61 E49 D45
 
-ROOM 49 | You are on the Castle wall. There is a stair case leading down in one corner. D42
+ROOM 49 | You are on the Castle wall. There is a stair case leading down in one corner.
 +------------------------+
 |▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓ |
 |                      ▓ |
@@ -1127,9 +1127,9 @@ ROOM 49 | You are on the Castle wall. There is a stair case leading down in one 
 |               ▓      ▓ |
 |               ▓      ▓ |
 +------------------------+
-EXITS S50 W48
+EXITS S50 W48 D42
 
-ROOM 50 | You are at the Bottom of the East Tower. U63
+ROOM 50 | You are at the Bottom of the East Tower.
 +------------------------+
 |               ▓      ▓ |
 |               ▓      ▓ |
@@ -1150,7 +1150,7 @@ ROOM 50 | You are at the Bottom of the East Tower. U63
 |               ▓      ▓ |
 |               ▓      ▓ |
 +------------------------+
-EXITS N49 S51
+EXITS N49 S51 U63
 
 ROOM 51 | You are on the Castle wall.
 +------------------------+
@@ -1198,7 +1198,7 @@ ROOM 52 | You are in a Cooridor.
 +------------------------+
 EXITS S53 E56 W57
 
-ROOM 53 | You are in a Cooridor. there is a Stairway goingdown. D41
+ROOM 53 | You are in a Cooridor. there is a Stairway goingdown.
 +------------------------+
 |         ▓    ▓         |
 |         ▓    ▓         |
@@ -1219,7 +1219,7 @@ ROOM 53 | You are in a Cooridor. there is a Stairway goingdown. D41
 |                        |
 |                        |
 +------------------------+
-EXITS N52 E55 W54
+EXITS N52 E55 W54 D41
 
 ROOM 54 | You are in a Cooridor.
 +------------------------+
@@ -1382,7 +1382,7 @@ ROOM 60 | You are on the Castle Wall.
 +------------------------+
 EXITS N61 E51
 
-ROOM 61 | You are Below the West Tower. there is a large staircase leading up the tower. U62
+ROOM 61 | You are Below the West Tower. there is a large staircase leading up the tower.
 +------------------------+
 | ▓      ▓               |
 | ▓      ▓               |
@@ -1403,9 +1403,9 @@ ROOM 61 | You are Below the West Tower. there is a large staircase leading up th
 | ▓      ▓               |
 | ▓      ▓               |
 +------------------------+
-EXITS N48 S60
+EXITS N48 S60 U62
 
-ROOM 62 | You are in the West Tower.There is a Passage to the East. U64D61
+ROOM 62 | You are in the West Tower.There is a Passage to the East.
 +------------------------+
 |                        |
 |                        |
@@ -1426,9 +1426,9 @@ ROOM 62 | You are in the West Tower.There is a Passage to the East. U64D61
 |                        |
 |                        |
 +------------------------+
-EXITS E67
+EXITS E67 U64 D61
 
-ROOM 63 | You are in The East Tower. There are Stairs Going both up & down. U65D50
+ROOM 63 | You are in The East Tower. There are Stairs Going both up & down.
 +------------------------+
 |                        |
 |                        |
@@ -1449,9 +1449,9 @@ ROOM 63 | You are in The East Tower. There are Stairs Going both up & down. U65D
 |                        |
 |                        |
 +------------------------+
-EXITS 
+EXITS U65 D50
 
-ROOM 64 | You are at the top of theWest tower. D62
+ROOM 64 | You are at the top of theWest tower.
 +------------------------+
 |                        |
 |                        |
@@ -1472,9 +1472,9 @@ ROOM 64 | You are at the top of theWest tower. D62
 |                        |
 |                        |
 +------------------------+
-EXITS 
+EXITS D62
 
-ROOM 65 | You are at the top of theEast Tower. D63
+ROOM 65 | You are at the top of theEast Tower.
 +------------------------+
 |                        |
 |                        |
@@ -1495,7 +1495,7 @@ ROOM 65 | You are at the top of theEast Tower. D63
 |                        |
 |                        |
 +------------------------+
-EXITS 
+EXITS D63
 
 ROOM 66 | You are in the Sorcerers secret laboratory.
 +------------------------+
@@ -1543,7 +1543,7 @@ ROOM 67 | You are in the Sorcerers Quarters. Two Beds and a large mirror are all
 +------------------------+
 EXITS W62 E66
 
-ROOM 68 | You are in the Royal WineCellar. It is filled withmany Barrels. At one end is a Large metal Door. U11
+ROOM 68 | You are in the Royal WineCellar. It is filled withmany Barrels. At one end is a Large metal Door.
 +------------------------+
 |▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓     |
 |▓                 ▓     |
@@ -1564,7 +1564,7 @@ ROOM 68 | You are in the Royal WineCellar. It is filled withmany Barrels. At one
 |       ▓  ▓             |
 |       ▓  ▓             |
 +------------------------+
-EXITS S69
+EXITS S69 U11
 
 ROOM 69 | You are in a long Passageway.
 +------------------------+
@@ -1865,7 +1865,7 @@ ROOM 81 | You are in the Dungeon Annex.
 +------------------------+
 EXITS N80 S79 E82 W78
 
-ROOM 82 | You are in the Dungeon entrace hall. There is a long staircase leading up. U43
+ROOM 82 | You are in the Dungeon entrace hall. There is a long staircase leading up.
 +------------------------+
 |                        |
 |                        |
@@ -1886,7 +1886,7 @@ ROOM 82 | You are in the Dungeon entrace hall. There is a long staircase leading
 |                        |
 |                        |
 +------------------------+
-EXITS W81
+EXITS W81 U43
 
 ROOM 83 | You are in the King's Secret room. The walls are many colors.
 +------------------------+

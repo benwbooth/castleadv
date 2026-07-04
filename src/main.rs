@@ -197,8 +197,8 @@ const INSTRUCTIONS: &[&str] = &[
 ];
 
 /// Title screen with the authentic castle + intro tune. Returns false to quit.
-fn intro_screen(term: &mut Terminal) -> std::io::Result<bool> {
-    music::play_intro();
+fn intro_screen(term: &mut Terminal, audio: &music::Audio) -> std::io::Result<bool> {
+    audio.intro();
     loop {
         term.clear();
         // "Castle Adventure" title, then the castle (as the original draws it).
@@ -273,6 +273,17 @@ fn endgame_screen(term: &mut Terminal, game: &Game, high: i32, new_high: bool) -
 
 fn main() -> std::io::Result<()> {
     let args: Vec<String> = std::env::args().collect();
+    if args.get(1).map(String::as_str) == Some("--audiotest") {
+        let audio = music::Audio::new();
+        eprintln!("playing thud, footstep, then intro tune...");
+        audio.thud();
+        std::thread::sleep(std::time::Duration::from_millis(400));
+        audio.footstep();
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        audio.intro();
+        std::thread::sleep(std::time::Duration::from_millis(4000));
+        return Ok(());
+    }
     if args.get(1).map(String::as_str) == Some("--dump") {
         let n: usize = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(1);
         dump_room(n.saturating_sub(1));
@@ -281,9 +292,10 @@ fn main() -> std::io::Result<()> {
 
     let (rooms, item_defs, monster_defs) = load_world();
     let mut game = Game::new(rooms, item_defs, monster_defs);
+    let audio = music::Audio::new();
     let mut term = Terminal::new()?;
 
-    if !intro_screen(&mut term)? {
+    if !intro_screen(&mut term, &audio)? {
         return Ok(());
     }
 
@@ -310,7 +322,7 @@ fn main() -> std::io::Result<()> {
                 _ => {}
             }
         } else {
-            match key {
+            let fx = match key {
                 Key::Up => game.step(-1, 0),
                 Key::Down => game.step(1, 0),
                 Key::Left => game.step(0, -1),
@@ -322,7 +334,13 @@ fn main() -> std::io::Result<()> {
                 Key::Char(c) if c.is_ascii_alphabetic() => {
                     cmd_mode = true;
                     cmd.push(c.to_ascii_uppercase());
+                    game::StepFx::None
                 }
+                _ => game::StepFx::None,
+            };
+            match fx {
+                game::StepFx::Bumped => audio.thud(),   // authentic SOUND 50 beep
+                game::StepFx::Moved => audio.footstep(),
                 _ => {}
             }
         }

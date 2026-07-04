@@ -1,11 +1,14 @@
-//! Intro tune playback. The MML strings are transcribed verbatim from the
-//! `PLAY` statements in CASTLE.EXE (DS:0x291e..0x2990, played in that order on
-//! the title screen — see REVERSE.md). We parse GW-BASIC MML into notes,
-//! synthesize a square-wave WAV, and hand it to a system audio player. If no
-//! player is available the tune is silently skipped (no Cargo dependencies).
+//! Audio: emulates the PC speaker by synthesizing square waves and streaming the
+//! raw samples straight to the sound device via rodio/cpal (cross-platform).
+//!
+//! The intro tune's MML is transcribed verbatim from the `PLAY` statements in
+//! CASTLE.EXE (DS:0x291e..0x2990). The wall-bump beep matches `SOUND 50` at
+//! @0x3d8b.
 
-use std::io::Write;
-use std::process::{Command, Stdio};
+use rodio::buffer::SamplesBuffer;
+use rodio::{OutputStream, OutputStreamHandle, Source};
+
+const SAMPLE_RATE: u32 = 22_050;
 
 /// Exact intro-tune MML from the binary, in play order.
 const INTRO_MML: &[&str] = &[
@@ -16,26 +19,77 @@ const INTRO_MML: &[&str] = &[
     "O2 L12 D D D L8 G D G B A G O3 C O2 A G2",
 ];
 
-const SAMPLE_RATE: u32 = 22_050;
+/// Holds the audio output alive for the program's lifetime. All playback is
+/// best-effort: if no device is available, every method is a silent no-op.
+pub struct Audio {
+    stream: Option<(OutputStream, OutputStreamHandle)>,
+}
 
-/// (frequency Hz, duration seconds); frequency 0.0 = rest.
+impl Audio {
+    pub fn new() -> Audio {
+        Audio { stream: OutputStream::try_default().ok() }
+    }
+
+    /// Stream synthesized samples to the device (fire-and-forget; sounds mix).
+    fn play(&self, samples: Vec<i16>) {
+        if let Some((_, handle)) = &self.stream {
+            let buf = SamplesBuffer::new(1, SAMPLE_RATE, samples);
+            let _ = handle.play_raw(buf.convert_samples());
+        }
+    }
+
+    /// The title-screen tune (exact MML from the binary).
+    pub fn intro(&self) {
+        self.play(synth(&parse_mml(INTRO_MML)));
+    }
+
+    /// Authentic wall-bump beep — CASTLE.EXE does `SOUND 50` on a blocked move.
+    pub fn thud(&self) {
+        self.play(synth(&[(50.0, 0.10)]));
+    }
+
+    /// A soft footstep click on a successful move (an enhancement; the original
+    /// is silent when you move).
+    pub fn footstep(&self) {
+        self.play(synth(&[(140.0, 0.02)]));
+    }
+}
+
+// ---- synthesis -------------------------------------------------------------
+
+/// Render a list of (frequency Hz, duration seconds) tones (freq 0 = rest) into
+/// signed-16 mono samples: square waves, like a PC speaker.
+fn synth(notes: &[(f32, f32)]) -> Vec<i16> {
+    let mut pcm = Vec::new();
+    for &(freq, dur) in notes {
+        let samples = (dur * SAMPLE_RATE as f32) as usize;
+        for n in 0..samples {
+            let s = if freq <= 0.0 {
+                0
+            } else {
+                let phase = (n as f32 * freq / SAMPLE_RATE as f32).fract();
+                let amp = if phase < 0.5 { 8000 } else { -8000 };
+                // short attack/release fade to avoid clicks
+                let fade = (n.min(samples.saturating_sub(n)) as f32 / 128.0).min(1.0);
+                (amp as f32 * fade) as i16
+            };
+            pcm.push(s);
+        }
+    }
+    pcm
+}
+
+// ---- GW-BASIC MML parser (PLAY strings) ------------------------------------
+
 fn parse_mml(parts: &[&str]) -> Vec<(f32, f32)> {
     let mut notes = Vec::new();
     let mut octave: i32 = 4;
     let mut default_len: u32 = 4;
     let mut tempo: u32 = 120;
-    let mut staccato = 1.0f32; // MS shortens the sounded portion
+    let mut staccato = 1.0f32;
 
-    // semitone offset within an octave for C..B
     let semitone = |c: char| match c {
-        'C' => 0,
-        'D' => 2,
-        'E' => 4,
-        'F' => 5,
-        'G' => 7,
-        'A' => 9,
-        'B' => 11,
-        _ => 0,
+        'C' => 0, 'D' => 2, 'E' => 4, 'F' => 5, 'G' => 7, 'A' => 9, 'B' => 11, _ => 0,
     };
     let note_dur = |len: u32, tempo: u32| (4.0 / len as f32) * (60.0 / tempo as f32);
 
@@ -48,7 +102,6 @@ fn parse_mml(parts: &[&str]) -> Vec<(f32, f32)> {
             match c {
                 ' ' => {}
                 'M' => {
-                    // MF/MB/MN/ML/MS articulation; only MS/ML affect us mildly.
                     if i < up.len() {
                         staccato = match up[i] {
                             'S' => 0.6,
@@ -93,7 +146,6 @@ fn parse_mml(parts: &[&str]) -> Vec<(f32, f32)> {
                 }
                 'A'..='G' => {
                     let mut semi = semitone(c);
-                    // accidental
                     if i < up.len() && (up[i] == '#' || up[i] == '+') {
                         semi += 1;
                         i += 1;
@@ -101,7 +153,6 @@ fn parse_mml(parts: &[&str]) -> Vec<(f32, f32)> {
                         semi -= 1;
                         i += 1;
                     }
-                    // optional length
                     let mut len = default_len;
                     let mut got = 0u32;
                     let mut any = false;
@@ -118,7 +169,6 @@ fn parse_mml(parts: &[&str]) -> Vec<(f32, f32)> {
                         dur *= 1.5;
                         i += 1;
                     }
-                    // GW-BASIC: octave 2 sits around middle C.
                     let freq = 261.63 * 2f32.powf((octave - 2) as f32 + semi as f32 / 12.0);
                     notes.push((freq, dur * staccato));
                     if staccato < 1.0 {
@@ -130,71 +180,4 @@ fn parse_mml(parts: &[&str]) -> Vec<(f32, f32)> {
         }
     }
     notes
-}
-
-fn synth_wav(notes: &[(f32, f32)]) -> Vec<u8> {
-    let mut pcm: Vec<i16> = Vec::new();
-    for &(freq, dur) in notes {
-        let samples = (dur * SAMPLE_RATE as f32) as usize;
-        for n in 0..samples {
-            let s = if freq <= 0.0 {
-                0
-            } else {
-                let phase = (n as f32 * freq / SAMPLE_RATE as f32).fract();
-                // Square wave with a short fade to avoid clicks.
-                let amp = if phase < 0.5 { 9000 } else { -9000 };
-                let fade = (n.min(samples - n) as f32 / 200.0).min(1.0);
-                (amp as f32 * fade) as i16
-            };
-            pcm.push(s);
-        }
-    }
-    let data_bytes = pcm.len() * 2;
-    let mut w = Vec::with_capacity(44 + data_bytes);
-    w.extend_from_slice(b"RIFF");
-    w.extend_from_slice(&((36 + data_bytes) as u32).to_le_bytes());
-    w.extend_from_slice(b"WAVEfmt ");
-    w.extend_from_slice(&16u32.to_le_bytes());
-    w.extend_from_slice(&1u16.to_le_bytes()); // PCM
-    w.extend_from_slice(&1u16.to_le_bytes()); // mono
-    w.extend_from_slice(&SAMPLE_RATE.to_le_bytes());
-    w.extend_from_slice(&(SAMPLE_RATE * 2).to_le_bytes());
-    w.extend_from_slice(&2u16.to_le_bytes());
-    w.extend_from_slice(&16u16.to_le_bytes());
-    w.extend_from_slice(b"data");
-    w.extend_from_slice(&(data_bytes as u32).to_le_bytes());
-    for s in pcm {
-        w.extend_from_slice(&s.to_le_bytes());
-    }
-    w
-}
-
-/// Play the intro tune in the background (best-effort). Never blocks the game.
-pub fn play_intro() {
-    let wav = synth_wav(&parse_mml(INTRO_MML));
-    // Prefer players that read a WAV from stdin.
-    let players: &[(&str, &[&str])] = &[
-        ("paplay", &[]),
-        ("aplay", &["-q"]),
-        ("play", &["-q", "-t", "wav", "-"]),
-        ("ffplay", &["-nodisp", "-autoexit", "-loglevel", "quiet", "-"]),
-    ];
-    for (bin, args) in players {
-        let mut cmd = Command::new(bin);
-        cmd.args(*args);
-        // players that don't take an explicit "-" read the file; give them stdin.
-        if !args.contains(&"-") {
-            cmd.arg("/dev/stdin");
-        }
-        match cmd.stdin(Stdio::piped()).stdout(Stdio::null()).stderr(Stdio::null()).spawn() {
-            Ok(mut child) => {
-                if let Some(mut sin) = child.stdin.take() {
-                    let _ = sin.write_all(&wav);
-                }
-                // Detach: don't wait, let it play alongside the title screen.
-                return;
-            }
-            Err(_) => continue,
-        }
-    }
 }
