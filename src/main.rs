@@ -1,6 +1,7 @@
 mod cp437;
 mod data;
 mod game;
+mod music;
 mod rooms;
 mod terminal;
 
@@ -115,6 +116,146 @@ fn dump_room(n: usize) {
     println!("exits: {}", ex.join(", "));
 }
 
+// ---- high-score persistence (original keeps it in CASTLE.RAN) -------------
+fn highscore_path() -> std::path::PathBuf {
+    let dir = std::env::var("HOME").unwrap_or_else(|_| ".".into());
+    std::path::Path::new(&dir).join(".castle_highscore")
+}
+fn read_highscore() -> i32 {
+    std::fs::read_to_string(highscore_path())
+        .ok()
+        .and_then(|s| s.trim().parse().ok())
+        .unwrap_or(0)
+}
+fn write_highscore(v: i32) {
+    let _ = std::fs::write(highscore_path(), v.to_string());
+}
+
+/// The title-screen castle, transcribed exactly from the draw sequence in
+/// CASTLE.EXE's title routine (~0x9793): the routine prints these row strings
+/// (DS:0x27c4..) via PLAY-line routine 0x2d8d, repeating the wall rows to build
+/// the body — full wall ×3, narrow wall ×6, gate ×4. Unicode ≡ original CP437:
+/// ▓=0xB2 walls, █=0xDB gate arch, ▄=0xDC crenellations, ┼=0xC5 portcullis.
+const CASTLE_ART: [&str; 19] = [
+    "    █ █ █ █                 █ █ █ █",
+    "    ▓▓▓▓▓▓▓                 ▓▓▓▓▓▓▓",
+    "     ▓▓▓▓▓                   ▓▓▓▓▓",
+    "     ▓▓▓▓▓ ▄▄ ▄▄ ▄▄ ▄▄ ▄▄ ▄▄ ▓▓▓▓▓",
+    "     ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓",
+    "     ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓",
+    "     ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓",
+    "       ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓",
+    "       ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓",
+    "       ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓",
+    "       ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓",
+    "       ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓",
+    "       ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓",
+    "       ▓▓▓▓▓▓▓▓▓▓█████▓▓▓▓▓▓▓▓▓▓",
+    "       ▓▓▓▓▓▓▓▓▓▓█┼┼┼█▓▓▓▓▓▓▓▓▓▓",
+    "       ▓▓▓▓▓▓▓▓▓▓█┼┼┼█▓▓▓▓▓▓▓▓▓▓",
+    "       ▓▓▓▓▓▓▓▓▓▓█┼┼┼█▓▓▓▓▓▓▓▓▓▓",
+    "       ▓▓▓▓▓▓▓▓▓▓█┼┼┼█▓▓▓▓▓▓▓▓▓▓",
+    "_______________________________________",
+];
+
+/// The instructions text, verbatim from CASTLE.EXE (~0x106f5).
+const INSTRUCTIONS: &[&str] = &[
+    "You are trapped in a deserted Castle",
+    "and you must escape. It is rumored that",
+    "the  castle is  full of treasures.  Can",
+    "you find them all?",
+    "",
+    "Use the cursor keypad to move your man",
+    "around the rooms.  To pick up a visible",
+    "item,  just run into it.  To pick up an",
+    "item not displayed  on  the screen, use",
+    "the command  GET.  To  attack  monsters",
+    "just  run  into  them,  but only if you",
+    "have a weapon. The computer accepts most",
+    "two word commands. There are 83 rooms &",
+    "13 treasures.  To  see the High Score ,",
+    "look at the wall in the courtyard.",
+    " one hint: Look at everything carefully!",
+    "",
+    " To save a game type   SAVE filename",
+    " To load a game type   LOAD filename",
+];
+
+/// Title screen with the authentic castle + intro tune. Returns false to quit.
+fn intro_screen(term: &mut Terminal) -> std::io::Result<bool> {
+    music::play_intro();
+    loop {
+        term.clear();
+        // "Castle Adventure" title, then the castle (as the original draws it).
+        term.goto(1, 32);
+        term.write("\x1b[1;33mCastle Adventure\x1b[0m");
+        for (i, row) in CASTLE_ART.iter().enumerate() {
+            term.goto(2 + i, 20);
+            term.write(&format!("\x1b[1;37m{}\x1b[0m", row));
+        }
+        term.goto(23, 20);
+        term.write("\x1b[1mP\x1b[0m - to play    \x1b[1mI\x1b[0m - for instructions    \x1b[1mQ\x1b[0m - quit");
+        term.flush();
+        match term.read_key()? {
+            Key::Char('p') | Key::Char('P') | Key::Enter => return Ok(true),
+            Key::Char('q') | Key::Char('Q') | Key::Esc => return Ok(false),
+            Key::Char('i') | Key::Char('I') => {
+                term.clear();
+                term.goto(1, 3);
+                term.write("\x1b[1;33m═══ CASTLE ═══\x1b[0m");
+                for (i, line) in INSTRUCTIONS.iter().enumerate() {
+                    term.goto(3 + i, 3);
+                    term.write(line);
+                }
+                term.goto(3 + INSTRUCTIONS.len() + 1, 3);
+                term.write("\x1b[2m- Press any key to continue -\x1b[0m");
+                term.flush();
+                let _ = term.read_key()?;
+            }
+            _ => {}
+        }
+    }
+}
+
+/// Endgame report: escaped/failed, treasures, monsters, score, PERFECT check.
+fn endgame_screen(term: &mut Terminal, game: &Game, high: i32, new_high: bool) -> std::io::Result<()> {
+    term.clear();
+    let won = game.over == Some(true);
+    term.goto(2, 6);
+    if won {
+        term.write("\x1b[1;32mYou've Escaped the Castle!\x1b[0m");
+    } else {
+        term.write("\x1b[1;31mYou're have failed to Escape!\x1b[0m");
+    }
+    let tr = game.collected_treasures();
+    let mo = game.killed_monsters();
+    term.goto(4, 6);
+    term.write("You have collected these Treasures...");
+    term.goto(5, 8);
+    term.write(if tr.is_empty() { "NONE".into() } else { tr.join(", ") }.as_str());
+    term.goto(7, 6);
+    term.write("You have killed these Monsters...");
+    term.goto(8, 8);
+    term.write(if mo.is_empty() { "NONE".into() } else { mo.join(", ") }.as_str());
+    term.goto(10, 6);
+    term.write(&format!("\x1b[1mYour Score: {}\x1b[0m   (1550 is perfect)", game.score));
+    if game.score >= PERFECT_SCORE {
+        term.goto(11, 6);
+        term.write("\x1b[1;33m    PERFECT!\x1b[0m");
+    }
+    term.goto(13, 6);
+    if new_high {
+        term.write(&format!("\x1b[1;36mYou have made the High Score! ({})\x1b[0m", high));
+    } else {
+        term.write(&format!("High Score: {}", high));
+    }
+    term.goto(15, 6);
+    term.write("\x1b[2m- Press any key -\x1b[0m");
+    term.flush();
+    let _ = term.read_key()?;
+    Ok(())
+}
+
 fn main() -> std::io::Result<()> {
     let args: Vec<String> = std::env::args().collect();
     if args.get(1).map(String::as_str) == Some("--dump") {
@@ -126,6 +267,10 @@ fn main() -> std::io::Result<()> {
     let rooms = rooms::parse(CASTLE_RAN);
     let mut game = Game::new(rooms);
     let mut term = Terminal::new()?;
+
+    if !intro_screen(&mut term)? {
+        return Ok(());
+    }
 
     let mut cmd = String::new();
     let mut cmd_mode = false;
@@ -167,17 +312,26 @@ fn main() -> std::io::Result<()> {
             }
         }
         if game.over.is_some() {
-            render(&mut term, &game, &cmd, cmd_mode);
             break;
         }
         render(&mut term, &game, &cmd, cmd_mode);
     }
 
-    // Leave the alternate screen and print a parting line.
+    // High score, then the endgame report.
+    let prev_high = read_highscore();
+    let new_high = game.score > prev_high;
+    let high = if new_high {
+        write_highscore(game.score);
+        game.score
+    } else {
+        prev_high
+    };
+    endgame_screen(&mut term, &game, high, new_high)?;
+
     drop(term);
     match game.over {
         Some(true) => println!("You escaped the castle!  Final score: {} / {}", game.score, PERFECT_SCORE),
-        _ => println!("{}\nFinal score: {} / {}", game.message, game.score, PERFECT_SCORE),
+        _ => println!("Final score: {} / {}", game.score, PERFECT_SCORE),
     }
     Ok(())
 }

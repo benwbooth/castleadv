@@ -348,8 +348,109 @@ impl Game {
             "WEAR" => self.cmd_wear(noun),
             "OPEN" | "UNLOCK" => self.cmd_open(noun),
             "JUMP" => self.cmd_jump(),
+            "SAVE" => self.cmd_save(noun),
+            "LOAD" => self.cmd_load(noun),
             _ => self.message = String::from("What???"),
         }
+    }
+
+    fn save_path(noun: &str) -> String {
+        let name = if noun.is_empty() { "castle" } else { noun };
+        format!("{}.sav", name.to_lowercase())
+    }
+
+    fn cmd_save(&mut self, noun: &str) {
+        let path = Self::save_path(noun);
+        match std::fs::write(&path, self.serialize()) {
+            Ok(_) => self.message = format!("Game Saved to {}", path),
+            Err(e) => self.message = format!("Could not save: {}", e),
+        }
+    }
+
+    fn cmd_load(&mut self, noun: &str) {
+        let path = Self::save_path(noun);
+        match std::fs::read_to_string(&path) {
+            Ok(s) => match self.deserialize(&s) {
+                Ok(()) => self.message = format!("Loaded {}. {}", path, self.room().description.clone()),
+                Err(e) => self.message = format!("Bad save file: {}", e),
+            },
+            Err(_) => self.message = format!("There is no file named {}", path),
+        }
+    }
+
+    /// Serialize the full game state as plain text (no external deps).
+    pub fn serialize(&self) -> String {
+        let mut s = String::from("CASTLEADV1\n");
+        s += &format!(
+            "{} {} {} {} {} {} {}\n",
+            self.current, self.prow, self.pcol, self.hp, self.score,
+            self.necklace_worn as u8, self.wand_waved as u8
+        );
+        for it in &self.items {
+            let loc = match it.loc {
+                Loc::Room(r) => r as isize,
+                Loc::Carried => -1,
+            };
+            s += &format!("{} {}\n", loc, it.found as u8);
+        }
+        for m in &self.monsters {
+            let room = if m.room == usize::MAX { -1 } else { m.room as isize };
+            s += &format!("{} {} {} {} {}\n", m.alive as u8, m.hp, room, m.row, m.col);
+        }
+        s
+    }
+
+    fn deserialize(&mut self, s: &str) -> Result<(), String> {
+        let mut lines = s.lines();
+        if lines.next() != Some("CASTLEADV1") {
+            return Err("not a Castle save".into());
+        }
+        let hdr: Vec<i64> = lines
+            .next()
+            .ok_or("truncated")?
+            .split_whitespace()
+            .filter_map(|t| t.parse().ok())
+            .collect();
+        if hdr.len() < 7 {
+            return Err("truncated header".into());
+        }
+        self.current = hdr[0] as usize;
+        self.prow = hdr[1] as usize;
+        self.pcol = hdr[2] as usize;
+        self.hp = hdr[3] as i32;
+        self.score = hdr[4] as i32;
+        self.necklace_worn = hdr[5] != 0;
+        self.wand_waved = hdr[6] != 0;
+        for it in self.items.iter_mut() {
+            let v: Vec<i64> = lines.next().ok_or("truncated items")?
+                .split_whitespace().filter_map(|t| t.parse().ok()).collect();
+            it.loc = if v[0] < 0 { Loc::Carried } else { Loc::Room(v[0] as usize) };
+            it.found = v.get(1).copied().unwrap_or(1) != 0;
+        }
+        for m in self.monsters.iter_mut() {
+            let v: Vec<i64> = lines.next().ok_or("truncated monsters")?
+                .split_whitespace().filter_map(|t| t.parse().ok()).collect();
+            m.alive = v[0] != 0;
+            m.hp = v[1] as i32;
+            m.room = if v[2] < 0 { usize::MAX } else { v[2] as usize };
+            m.row = v[3] as usize;
+            m.col = v[4] as usize;
+        }
+        self.over = None;
+        Ok(())
+    }
+
+    // ---- endgame report helpers -------------------------------------------
+    pub fn collected_treasures(&self) -> Vec<&'static str> {
+        ITEMS.iter().zip(&self.items)
+            .filter(|(d, s)| d.treasure && s.loc == Loc::Carried)
+            .map(|(d, _)| d.name).collect()
+    }
+
+    pub fn killed_monsters(&self) -> Vec<&'static str> {
+        MONSTERS.iter().zip(&self.monsters)
+            .filter(|(d, s)| !d.blocker && !s.alive)
+            .map(|(d, _)| d.name).collect()
     }
 
     /// Index of a live blocker/monster of the given name in the current room.
@@ -773,6 +874,26 @@ mod stage_b_tests {
         give(&mut g, "EYE GLASSES");
         g.command("READ BOOK");
         assert!(g.message.contains("Wave Scepter"));
+    }
+
+    #[test]
+    fn save_load_roundtrip() {
+        let mut g = game();
+        give(&mut g, "SWORD");
+        give(&mut g, "KEY");
+        g.current = 40;
+        g.score = 240;
+        g.hp = 55;
+        g.necklace_worn = true;
+        g.wand_waved = true;
+        let blob = g.serialize();
+        let mut g2 = game();
+        g2.deserialize(&blob).unwrap();
+        assert_eq!(g2.current, 40);
+        assert_eq!(g2.score, 240);
+        assert_eq!(g2.hp, 55);
+        assert!(g2.has("SWORD") && g2.has("KEY"));
+        assert!(g2.necklace_worn && g2.wand_waved);
     }
 
     #[test]
