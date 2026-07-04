@@ -4,7 +4,7 @@
 //! — no SDL_ttf. Font © VileR / int10h.org, CC BY-SA 4.0 (see assets/FONT_LICENSE).
 
 use crate::cp437;
-use crate::game::{Game, StepFx};
+use crate::game::Game;
 use crate::music::Audio;
 use crate::screen::{self, Screen, COLS, ROWS};
 
@@ -192,30 +192,30 @@ fn handle_play_key(game: &mut Game, cmd: &mut String, k: Keycode, audio: &Audio)
                 }
             }
         }
+        if let Some(s) = game.sfx.take() {
+            audio.cue(s); // command cues (GET pickup, PLAY HARP, victory)
+        }
         return;
     }
-    let fx = match k {
-        Keycode::Up => game.step(-1, 0),
-        Keycode::Down => game.step(1, 0),
-        Keycode::Left => game.step(0, -1),
-        Keycode::Right => game.step(0, 1),
-        Keycode::Home => game.step(-1, -1),
-        Keycode::PageUp => game.step(-1, 1),
-        Keycode::End => game.step(1, -1),
-        Keycode::PageDown => game.step(1, 1),
+    match k {
+        Keycode::Up => { game.step(-1, 0); }
+        Keycode::Down => { game.step(1, 0); }
+        Keycode::Left => { game.step(0, -1); }
+        Keycode::Right => { game.step(0, 1); }
+        Keycode::Home => { game.step(-1, -1); }
+        Keycode::PageUp => { game.step(-1, 1); }
+        Keycode::End => { game.step(1, -1); }
+        Keycode::PageDown => { game.step(1, 1); }
         _ => {
             if let Some(ch) = key_char(k) {
                 if ch.is_ascii_alphabetic() {
                     cmd.push(ch.to_ascii_uppercase());
                 }
             }
-            StepFx::None
         }
-    };
-    match fx {
-        StepFx::Bumped => audio.thud(),
-        StepFx::Moved => audio.footstep(),
-        _ => {}
+    }
+    if let Some(s) = game.sfx.take() {
+        audio.cue(s);
     }
 }
 

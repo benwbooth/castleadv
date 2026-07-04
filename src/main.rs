@@ -228,13 +228,13 @@ fn main() -> std::io::Result<()> {
     let args: Vec<String> = std::env::args().collect();
     if args.get(1).map(String::as_str) == Some("--audiotest") {
         let audio = music::Audio::new();
-        eprintln!("playing thud, footstep, then intro tune...");
-        audio.thud();
-        std::thread::sleep(std::time::Duration::from_millis(400));
-        audio.footstep();
-        std::thread::sleep(std::time::Duration::from_millis(300));
-        audio.intro();
-        std::thread::sleep(std::time::Duration::from_millis(4000));
+        let ms = |n| std::thread::sleep(std::time::Duration::from_millis(n));
+        eprintln!("thud (bump)...");        audio.thud();    ms(500);
+        eprintln!("footstep...");           audio.footstep(); ms(400);
+        eprintln!("pickup jingle...");      audio.pickup();  ms(800);
+        eprintln!("harp jingle...");        audio.harp();    ms(2500);
+        eprintln!("victory fanfare...");    audio.victory(); ms(4000);
+        eprintln!("intro tune...");         audio.intro();   ms(5000);
         return Ok(());
     }
     if args.get(1).map(String::as_str) == Some("--dump") {
@@ -326,29 +326,28 @@ fn main() -> std::io::Result<()> {
                 _ => {}
             }
         } else {
-            let fx = match key {
-                Key::Up => game.step(-1, 0),
-                Key::Down => game.step(1, 0),
-                Key::Left => game.step(0, -1),
-                Key::Right => game.step(0, 1),
-                Key::UpLeft => game.step(-1, -1),
-                Key::UpRight => game.step(-1, 1),
-                Key::DownLeft => game.step(1, -1),
-                Key::DownRight => game.step(1, 1),
+            match key {
+                Key::Up => { game.step(-1, 0); }
+                Key::Down => { game.step(1, 0); }
+                Key::Left => { game.step(0, -1); }
+                Key::Right => { game.step(0, 1); }
+                Key::UpLeft => { game.step(-1, -1); }
+                Key::UpRight => { game.step(-1, 1); }
+                Key::DownLeft => { game.step(1, -1); }
+                Key::DownRight => { game.step(1, 1); }
                 Key::Char(c) if c.is_ascii_alphabetic() => {
                     cmd_mode = true;
                     cmd.push(c.to_ascii_uppercase());
-                    game::StepFx::None
                 }
-                _ => game::StepFx::None,
-            };
-            match fx {
-                game::StepFx::Bumped => audio.thud(),   // authentic SOUND 50 beep
-                game::StepFx::Moved => audio.footstep(),
                 _ => {}
             }
             // Monsters also advance a step whenever the player acts.
             game.tick();
+        }
+        // Play whatever cue the action produced (bump, footstep, pickup, harp,
+        // victory) — set on game.sfx by step()/command().
+        if let Some(s) = game.sfx.take() {
+            audio.cue(s);
         }
         if game.over.is_some() {
             break;

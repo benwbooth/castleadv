@@ -1,22 +1,35 @@
 //! Audio: emulates the PC speaker by synthesizing square waves and streaming the
 //! raw samples straight to the sound device via rodio/cpal (cross-platform).
 //!
-//! The intro tune's MML is transcribed verbatim from the `PLAY` statements in
-//! CASTLE.EXE (DS:0x291e..0x2990). The wall-bump beep matches `SOUND 50` at
-//! @0x3d8b.
+//! Music (MML) is transcribed verbatim from the `PLAY` statements in CASTLE.EXE:
+//! the 5-phrase intro tune (DS:0x291e..0x2990), the Harp's "Beautiful Music"
+//! jingle (DS:0x2002, played on PLAY HARP @0x744f), and the two-phrase victory
+//! fanfare on escape (DS:0x2690+0x26be @0x94d4). The wall-bump beep matches
+//! `SOUND 50` (@0x3d8b). Pickup gets a short rising blip (the original only
+//! beeps on the generic "Done." / SOUND 500).
 
 use rodio::buffer::SamplesBuffer;
 use rodio::{OutputStream, OutputStreamHandle, Source};
 
 const SAMPLE_RATE: u32 = 22_050;
 
-/// Exact intro-tune MML from the binary, in play order.
+/// Exact intro-tune MML from the binary, in play order (DS:0x291e..0x2990).
 const INTRO_MML: &[&str] = &[
     "MF MS T200 P1",
     "MF MS T200 O2 L12 D D D G2 P4",
     "L12 D D D G2 P4",
     "L12 D D D L8 G D G B A G A B O3 C2 P3",
     "O2 L12 D D D L8 G D G B A G O3 C O2 A G2",
+];
+
+/// The Harp's "Beautiful Music" jingle — PLAY on PLAY HARP (DS:0x2002, @0x744f).
+const HARP_MML: &[&str] = &["MB O3 L24 C D E F# G# A# O4 C O3 A# G# F# E D C6"];
+
+/// Victory fanfare on escaping — the two-phrase endgame tune (DS:0x2690 + 0x26be,
+/// loaded @0x94d4/0x94df and played on the win screen).
+const VICTORY_MML: &[&str] = &[
+    "MF T200 O2 L12 D G B O3 D4 O2 B4 G4 G A B O3 C O2 B A G A B O3 C4",
+    "MF T200 O2 L12 D F# A O3 C4 O2 A4 D4 F# G A B A G F# A F# G4",
 ];
 
 /// Holds the audio output alive for the program's lifetime. All playback is
@@ -52,6 +65,34 @@ impl Audio {
     /// is silent when you move).
     pub fn footstep(&self) {
         self.play(synth(&[(140.0, 0.02)]));
+    }
+
+    /// The Harp's "Beautiful Music" jingle (PLAY HARP).
+    pub fn harp(&self) {
+        self.play(synth(&parse_mml(HARP_MML)));
+    }
+
+    /// The victory fanfare played when you escape the castle.
+    pub fn victory(&self) {
+        self.play(synth(&parse_mml(VICTORY_MML)));
+    }
+
+    /// A short rising blip when an item is picked up. The original beeps on the
+    /// generic "Done." (SOUND 500) — this gives pickups a little three-note lift.
+    pub fn pickup(&self) {
+        self.play(synth(&[(659.25, 0.05), (783.99, 0.05), (1046.5, 0.09)]));
+    }
+
+    /// Play the cue a game action produced (drained from `Game::sfx`).
+    pub fn cue(&self, s: crate::game::Sfx) {
+        use crate::game::Sfx;
+        match s {
+            Sfx::Bump => self.thud(),
+            Sfx::Step => self.footstep(),
+            Sfx::Pickup => self.pickup(),
+            Sfx::Harp => self.harp(),
+            Sfx::Victory => self.victory(),
+        }
     }
 }
 

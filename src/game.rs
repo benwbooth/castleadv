@@ -22,6 +22,17 @@ pub enum StepFx {
     Changed, // moved to a new room / up-or-down stairs
 }
 
+/// A sound cue produced by the last action, drained and played by the frontend.
+/// Maps to the original's SOUND/PLAY calls: Bump=SOUND 50, Harp/Victory=PLAY MML.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Sfx {
+    Bump,
+    Step,
+    Pickup,
+    Harp,
+    Victory,
+}
+
 pub const PLAYER_GLYPH: char = '☺'; // CP437 0x01, the "little guy"
 pub const PERFECT_SCORE: i32 = 1550;
 pub const PLAYER_MAX_HP: i32 = 100;
@@ -80,6 +91,8 @@ pub struct Game {
     pub over: Option<bool>, // Some(true)=escaped, Some(false)=quit/dead
     pub necklace_worn: bool,
     pub wand_waved: bool,
+    /// Sound cue from the last action; the frontend drains this and plays it.
+    pub sfx: Option<Sfx>,
     rng_state: u32,
 }
 
@@ -119,6 +132,7 @@ impl Game {
             over: None,
             necklace_worn: false,
             wand_waved: false,
+            sfx: None,
             rng_state: 0x2545_F491,
         };
         // The FAIRY has no fixed room (room 0 = dynamic); it guards the DIAMOND
@@ -213,9 +227,10 @@ impl Game {
         // Monster in the way? Ram it.
         if let Some(mi) = self.monster_at(nr, nc) {
             self.attack(mi);
+            self.sfx = Some(Sfx::Bump);
             return StepFx::Bumped;
         }
-        // Item on the target cell? Pick it up and move onto it.
+        // Item on the target cell? Pick it up and move onto it (pickup() cues).
         if let Some(ii) = self.visible_item_at(nr, nc) {
             self.pickup(ii);
             self.prow = nr;
@@ -229,9 +244,13 @@ impl Game {
             rooms::FLOOR => {
                 self.prow = nr;
                 self.pcol = nc;
+                self.sfx = Some(Sfx::Step);
                 StepFx::Moved
             }
-            _ => StepFx::Bumped, // wall / gate / fountain / furniture
+            _ => {
+                self.sfx = Some(Sfx::Bump); // wall / gate / fountain / furniture
+                StepFx::Bumped
+            }
         }
     }
 
@@ -476,6 +495,7 @@ impl Game {
             } else if self.current == COURTYARD {
                 self.over = Some(true);
                 self.message = "The Gate opens by itself! You've Escaped the Castle!".into();
+                self.sfx = Some(Sfx::Victory);
             } else {
                 self.message = "As you wave the scepter... Nothing Happens!".into();
             }
@@ -518,8 +538,10 @@ impl Game {
         } else if let Some(mi) = self.monster_here("FAIRY") {
             self.monsters[mi].alive = false;
             self.message = "The fairy likes the music and leaves!".into();
+            self.sfx = Some(Sfx::Harp);
         } else {
             self.message = "The Harp makes Beautiful Music!".into();
+            self.sfx = Some(Sfx::Harp);
         }
     }
 
@@ -658,6 +680,7 @@ impl Game {
         } else {
             self.message = format!("You picked up the {}.", d.name);
         }
+        self.sfx = Some(Sfx::Pickup);
     }
 
     // ---- monsters / combat -------------------------------------------------
