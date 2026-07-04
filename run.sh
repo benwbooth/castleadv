@@ -42,9 +42,16 @@ fi
 export QT_LOGGING_RULES="qt.multimedia.*=false"
 
 echo "Launching in $(basename "$TERM_BIN")..."
+# The original game ran in DOS 40x25 text mode; open the window at that size
+# (the game also emits a resize escape as a fallback).
 case "$(basename "$TERM_BIN")" in
-    gnome-terminal)  exec "$TERM_BIN" -- bash -c "$WRAP" ;;
-    wezterm)         exec "$TERM_BIN" start -- bash -c "$WRAP" ;;
-    kitty|foot|ghostty) exec "$TERM_BIN" bash -c "$WRAP" ;;
-    *)               exec "$TERM_BIN" -e bash -c "$WRAP" ;;  # konsole, xterm, alacritty
+    konsole)  exec "$TERM_BIN" -p TerminalColumns=40 -p TerminalRows=25 -e bash -c "$WRAP" ;;
+    xterm)    exec "$TERM_BIN" -geometry 40x25 -e bash -c "$WRAP" ;;
+    alacritty) exec "$TERM_BIN" -o window.dimensions.columns=40 -o window.dimensions.lines=25 \
+                    -e bash -c "$WRAP" ;;
+    gnome-terminal) exec "$TERM_BIN" --geometry=40x25 -- bash -c "$WRAP" ;;
+    wezterm)  exec "$TERM_BIN" start -- bash -c "$WRAP" ;;
+    kitty)    exec "$TERM_BIN" -o initial_window_width=40c -o initial_window_height=25c bash -c "$WRAP" ;;
+    foot)     exec "$TERM_BIN" -w 40x25 bash -c "$WRAP" ;;
+    *)        exec "$TERM_BIN" -e bash -c "$WRAP" ;;
 esac

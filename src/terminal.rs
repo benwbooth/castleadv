@@ -47,8 +47,8 @@ impl Terminal {
             out: io::stdout(),
             saved_stty: saved,
         };
-        // Alternate screen buffer, hide cursor, clear.
-        t.write("\x1b[?1049h\x1b[?25l\x1b[2J");
+        // Alternate screen, hide cursor, resize to the original's 40x25, clear.
+        t.write("\x1b[?1049h\x1b[?25l\x1b[8;25;40t\x1b[2J");
         t.flush();
         Ok(t)
     }

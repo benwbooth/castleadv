@@ -2,12 +2,12 @@ mod data;
 mod game;
 mod music;
 mod rooms;
+mod screen;
 mod terminal;
 
-use game::{Game, PLAYER_GLYPH, PLAYER_MAX_HP, PERFECT_SCORE};
+use game::{Game, PERFECT_SCORE};
 use rooms::{Dir, ROOM_H, ROOM_W};
 use terminal::{Key, Terminal};
-use game::Loc;
 
 // Editable game data. Embedded as defaults; an external file under ./assets
 // (or $CASTLE_DATA) overrides it so the game can be modded without rebuilding.
@@ -29,87 +29,36 @@ fn load_world() -> (Vec<rooms::Room>, Vec<data::ItemDef>, Vec<data::MonsterDef>)
     )
 }
 
-const ORIGIN_ROW: usize = 2; // 1-based screen row of the room's top edge
-const ORIGIN_COL: usize = 3; // 1-based screen col of the room's left edge
-
-fn render(term: &mut Terminal, game: &Game, cmd: &str, cmd_mode: bool) {
-    term.clear();
-    term.goto(1, ORIGIN_COL);
-    term.write("\x1b[1;33m═══ CASTLE ADVENTURE ═══\x1b[0m");
-
-    // Compose the room grid, overlaying items, monsters, then the player.
-    let room = game.room();
-    let mut grid: Vec<char> = room.cells.clone();
-    for (i, d) in game.item_defs.iter().enumerate() {
-        let s = &game.items[i];
-        if s.loc == Loc::Room(game.current) && s.found {
-            grid[d.row * ROOM_W + d.col] = d.glyph;
-        }
+/// CGA colour index (0..15) -> ANSI SGR foreground code.
+fn cga(fg: u8) -> &'static str {
+    match fg {
+        0 => "30", 1 => "34", 2 => "32", 3 => "36", 4 => "31", 5 => "35", 6 => "33", 7 => "37",
+        8 => "90", 9 => "94", 10 => "92", 11 => "96", 12 => "91", 13 => "95", 14 => "93", _ => "97",
     }
-    for (i, d) in game.monster_defs.iter().enumerate() {
-        let m = &game.monsters[i];
-        if m.alive && m.room == game.current {
-            grid[m.row * ROOM_W + m.col] = d.glyph;
-        }
-    }
-    grid[game.prow * ROOM_W + game.pcol] = PLAYER_GLYPH;
-
-    let mut frame = String::new();
-    for y in 0..ROOM_H {
-        frame.push_str(&format!("\x1b[{};{}H", ORIGIN_ROW + y, ORIGIN_COL));
-        for x in 0..ROOM_W {
-            frame.push(grid[y * ROOM_W + x]);
-        }
-    }
-    term.write(&frame);
-
-    // Side panel: room #, HP/score, description, inventory.
-    let pc = ORIGIN_COL + ROOM_W + 3;
-    term.goto(ORIGIN_ROW, pc);
-    term.write(&format!("\x1b[1mRoom {}\x1b[0m", game.current + 1));
-    term.goto(ORIGIN_ROW + 1, pc);
-    term.write(&format!("HP {:>3}/{}   Score {}", game.hp, PLAYER_MAX_HP, game.score));
-    let mut row = ORIGIN_ROW + 3;
-    for line in wrap(&room.description, 34) {
-        term.goto(row, pc);
-        term.write(&line);
-        row += 1;
-    }
-    row += 1;
-    term.goto(row, pc);
-    let inv = game.inventory();
-    term.write(&format!("\x1b[2mCarrying: {}\x1b[0m",
-        if inv.is_empty() { "nothing".to_string() } else { inv.join(", ") }));
-
-    // Message + command line at the bottom.
-    let bottom = ORIGIN_ROW + ROOM_H + 1;
-    term.goto(bottom, ORIGIN_COL);
-    term.write(&format!("\x1b[36m{}\x1b[0m\x1b[K", game.message));
-    term.goto(bottom + 1, ORIGIN_COL);
-    if cmd_mode {
-        term.write(&format!("> {}\x1b[K", cmd));
-    } else {
-        term.write("\x1b[2mMove: arrows + Home/End/PgUp/PgDn (diagonals) · type a command · Ctrl-C quit\x1b[0m\x1b[K");
-    }
-    term.flush();
 }
 
-fn wrap(s: &str, width: usize) -> Vec<String> {
-    let mut lines = Vec::new();
-    let mut cur = String::new();
-    for word in s.split_whitespace() {
-        if cur.len() + word.len() + 1 > width && !cur.is_empty() {
-            lines.push(std::mem::take(&mut cur));
+/// Render the shared 40×25 screen buffer to the terminal.
+fn render(term: &mut Terminal, game: &Game, cmd: &str, cmd_mode: bool) {
+    let scr = screen::compose(game, cmd, cmd_mode);
+    let mut out = String::new();
+    for r in 0..screen::ROWS {
+        out.push_str(&format!("\x1b[{};1H", r + 1));
+        let mut cur_fg = 255u8;
+        for c in 0..screen::COLS {
+            let cell = scr.at(r, c);
+            if cell.fg != cur_fg {
+                out.push_str("\x1b[");
+                out.push_str(cga(cell.fg));
+                out.push('m');
+                cur_fg = cell.fg;
+            }
+            out.push(cell.ch);
         }
-        if !cur.is_empty() {
-            cur.push(' ');
-        }
-        cur.push_str(word);
+        out.push_str("\x1b[K");
     }
-    if !cur.is_empty() {
-        lines.push(cur);
-    }
-    lines
+    out.push_str("\x1b[0m");
+    term.write(&out);
+    term.flush();
 }
 
 /// Render a room's graphic to stdout with a Unicode border (non-interactive
@@ -202,14 +151,14 @@ fn intro_screen(term: &mut Terminal, audio: &music::Audio) -> std::io::Result<bo
     loop {
         term.clear();
         // "Castle Adventure" title, then the castle (as the original draws it).
-        term.goto(1, 32);
+        term.goto(1, 13);
         term.write("\x1b[1;33mCastle Adventure\x1b[0m");
         for (i, row) in CASTLE_ART.iter().enumerate() {
-            term.goto(2 + i, 20);
+            term.goto(2 + i, 1);
             term.write(&format!("\x1b[1;37m{}\x1b[0m", row));
         }
-        term.goto(23, 20);
-        term.write("\x1b[1mP\x1b[0m - to play    \x1b[1mI\x1b[0m - for instructions    \x1b[1mQ\x1b[0m - quit");
+        term.goto(23, 5);
+        term.write("\x1b[1mP\x1b[0m=Play  \x1b[1mI\x1b[0m=Instructions  \x1b[1mQ\x1b[0m=Quit");
         term.flush();
         match Terminal::read_key()? {
             Key::Char('p') | Key::Char('P') | Key::Enter => return Ok(true),
@@ -237,35 +186,35 @@ fn endgame_screen(term: &mut Terminal, game: &Game, high: i32, new_high: bool,
                   keys: &std::sync::mpsc::Receiver<Key>) -> std::io::Result<()> {
     term.clear();
     let won = game.over == Some(true);
-    term.goto(2, 6);
+    term.goto(2, 2);
     if won {
         term.write("\x1b[1;32mYou've Escaped the Castle!\x1b[0m");
     } else {
-        term.write("\x1b[1;31mYou're have failed to Escape!\x1b[0m");
+        term.write("\x1b[1;31mYou have failed to Escape!\x1b[0m");
     }
     let tr = game.collected_treasures();
     let mo = game.killed_monsters();
-    term.goto(4, 6);
-    term.write("You have collected these Treasures...");
-    term.goto(5, 8);
+    term.goto(4, 2);
+    term.write("You collected these Treasures:");
+    term.goto(5, 4);
     term.write(if tr.is_empty() { "NONE".into() } else { tr.join(", ") }.as_str());
-    term.goto(7, 6);
-    term.write("You have killed these Monsters...");
-    term.goto(8, 8);
+    term.goto(7, 2);
+    term.write("You killed these Monsters:");
+    term.goto(8, 4);
     term.write(if mo.is_empty() { "NONE".into() } else { mo.join(", ") }.as_str());
-    term.goto(10, 6);
-    term.write(&format!("\x1b[1mYour Score: {}\x1b[0m   (1550 is perfect)", game.score));
+    term.goto(10, 2);
+    term.write(&format!("\x1b[1mYour Score: {}\x1b[0m  (1550 perfect)", game.score));
     if game.score >= PERFECT_SCORE {
-        term.goto(11, 6);
-        term.write("\x1b[1;33m    PERFECT!\x1b[0m");
+        term.goto(11, 2);
+        term.write("\x1b[1;33m   PERFECT!\x1b[0m");
     }
-    term.goto(13, 6);
+    term.goto(13, 2);
     if new_high {
-        term.write(&format!("\x1b[1;36mYou have made the High Score! ({})\x1b[0m", high));
+        term.write(&format!("\x1b[1;36mNew High Score! ({})\x1b[0m", high));
     } else {
         term.write(&format!("High Score: {}", high));
     }
-    term.goto(15, 6);
+    term.goto(15, 2);
     term.write("\x1b[2m- Press any key -\x1b[0m");
     term.flush();
     // Read from the shared input channel (the reader thread still owns stdin).
@@ -289,6 +238,19 @@ fn main() -> std::io::Result<()> {
     if args.get(1).map(String::as_str) == Some("--dump") {
         let n: usize = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(1);
         dump_room(n.saturating_sub(1));
+        return Ok(());
+    }
+    if args.get(1).map(String::as_str) == Some("--screen") {
+        // Print the composed 40x25 screen as plain text (layout check).
+        let (rooms, item_defs, monster_defs) = load_world();
+        let g = Game::new(rooms, item_defs, monster_defs);
+        let scr = screen::compose(&g, "", false);
+        println!("+{}+", "-".repeat(screen::COLS));
+        for r in 0..screen::ROWS {
+            let line: String = (0..screen::COLS).map(|c| scr.at(r, c).ch).collect();
+            println!("|{}|", line);
+        }
+        println!("+{}+", "-".repeat(screen::COLS));
         return Ok(());
     }
 
