@@ -50,40 +50,58 @@ def gen_maps(cp):
     write("maps.txt", out)
 
 
-def parse_data_rs_items():
-    src = open(DATA_RS).read()
+def _rows(path):
+    """Yield the `|`-delimited fields of each non-comment line."""
+    for line in open(path, encoding="utf-8"):
+        s = line.strip()
+        if not s or s.startswith("#"):
+            continue
+        yield [c.strip() for c in s.split("|")]
+
+
+def parse_existing():
+    """Read the base columns from the current assets (items keep glyph as-is)."""
     items = []
-    for m in re.finditer(
-        r'item\("([^"]+)",\s*(\d+),\s*(\d+),\s*(\d+),\s*(\d+),\s*(true|false),\s*(true|false)\)', src):
-        name, room, glyph, row, col, conceal, treasure = m.groups()
-        items.append((name, int(room), int(glyph), int(row), int(col),
-                      conceal == "true", treasure == "true"))
+    for f in _rows(os.path.join(ASSETS, "items.txt")):
+        # NAME | room | glyph | row | col | concealed | treasure [| points]
+        items.append((f[0], int(f[1]), f[2], int(f[3]), int(f[4]),
+                      f[5] != "0", f[6] != "0"))
     mons = []
-    for m in re.finditer(
-        r'mon\("([^"]+)",\s*(\d+),\s*(\d+),\s*(\d+),\s*(\d+),\s*(\d+),\s*(true|false)\)', src):
-        name, room, glyph, row, col, strength, blocker = m.groups()
-        mons.append((name, int(room), int(glyph), int(row), int(col),
-                     int(strength), blocker == "true"))
+    for f in _rows(os.path.join(ASSETS, "monsters.txt")):
+        mons.append((f[0], int(f[1]), f[2], int(f[3]), int(f[4]), int(f[5]), f[6] != "0"))
     return items, mons
 
 
-def gen_items(cp):
-    items, mons = parse_data_rs_items()
-    out = ["# Items. Format: NAME | room | glyph | row | col | concealed | treasure",
-           "# room is 1-based; glyph is a single display char; concealed/treasure = 0/1.",
-           "# Concealed items are hidden on furniture until searched. Edit to mod.", ""]
-    for name, room, glyph, row, col, conceal, treasure in items:
-        out.append(f"{name} | {room} | {cp[glyph]} | {row} | {col} | "
-                   f"{int(conceal)} | {int(treasure)}")
-    write("items.txt", out)
+# Score value per item, decoded from the endgame scoring loops in CASTLE.EXE:
+#   objects 1-8 (DATA order) add +100 (loop @0x93d9, const 0x1048=100.0)
+#   objects 13-22 (the 10 treasures) add +50 (loop @0x91b8, const 0x14f8=50.0)
+#   3 bonus flags add +50 each (@0x9214/0x9270/0x92cc)
+# base score = 100; a full clear sums to exactly 1550 (PERFECT). See REVERSE.md.
+POINTS = {
+    "LAMP": 100, "HARP": 100, "NECKLACE": 100, "BOOK": 100,
+    "MAGIC WAND": 100, "SWORD": 100, "KEY": 100, "EYE GLASSES": 100,
+    "CRYSTAL BALL": 50, "HELMET": 50, "WINE FLASK": 50, "HOLY CROSS": 0,  # 3 bonuses
+    "DIAMOND": 50, "SILVER BARS": 50, "RUBYS": 50, "JADE FIGURINE": 50,
+    "SCEPTER": 50, "HOURGLASS": 50, "LARGE GEM": 50, "GOLDBAR": 50,
+    "FANCY GOBLET": 50, "CROWN": 50,
+}
 
-    out = ["# Monsters. Format: NAME | room | glyph | row | col | strength | blocker",
-           "# room 1-based (0 = placed dynamically). blocker=1 can't be fought",
-           "# (VAMPIRE needs SHOW CROSS, FAIRY needs PLAY HARP). Edit to mod.", ""]
-    for name, room, glyph, row, col, strength, blocker in mons:
-        out.append(f"{name} | {room} | {cp[glyph]} | {row} | {col} | "
-                   f"{strength} | {int(blocker)}")
-    write("monsters.txt", out)
+
+def gen_items():
+    items, _ = parse_existing()
+    out = ["# Items. Format: NAME | room | glyph | row | col | concealed | treasure | points",
+           "# room 1-based; glyph a single display char; concealed/treasure = 0/1.",
+           "# points = score value when collected (base score 100; full clear = 1550).",
+           "# Concealed items are hidden on furniture until searched. Edit to mod.", ""]
+    total = 0
+    for name, room, glyph, row, col, conceal, treasure in items:
+        pts = POINTS.get(name, 0)
+        total += pts
+        out.append(f"{name} | {room} | {glyph} | {row} | {col} | "
+                   f"{int(conceal)} | {int(treasure)} | {pts}")
+    assert 100 + total == 1550, f"points sum to {100+total}, expected 1550"
+    write("items.txt", out)
+    # monsters.txt needs no per-run changes (kills award no score); left as-is.
 
 
 def write(name, lines):
@@ -96,4 +114,4 @@ def write(name, lines):
 if __name__ == "__main__":
     cp = cp437_table()
     gen_maps(cp)
-    gen_items(cp)
+    gen_items()

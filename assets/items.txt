@@ -1,26 +1,27 @@
-# Items. Format: NAME | room | glyph | row | col | concealed | treasure
-# room is 1-based; glyph is a single display char; concealed/treasure = 0/1.
+# Items. Format: NAME | room | glyph | row | col | concealed | treasure | points
+# room 1-based; glyph a single display char; concealed/treasure = 0/1.
+# points = score value when collected (base score 100; full clear = 1550).
 # Concealed items are hidden on furniture until searched. Edit to mod.
 
-LAMP | 17 | ♠ | 14 | 19 | 0 | 0
-HARP | 65 | ♫ | 8 | 16 | 0 | 0
-MAGIC WAND | 24 | - | 9 | 4 | 0 | 0
-SWORD | 12 | ┼ | 5 | 11 | 0 | 0
-HELMET | 22 | ¢ | 5 | 12 | 0 | 0
-HOLY CROSS | 37 | t | 13 | 15 | 0 | 0
-BOOK | 58 | ▬ | 0 | 0 | 1 | 0
-KEY | 56 | τ | 0 | 0 | 1 | 0
-EYE GLASSES | 40 | ∞ | 0 | 0 | 1 | 0
-WINE FLASK | 10 | ! | 0 | 0 | 1 | 0
-CRYSTAL BALL | 66 | ° | 13 | 10 | 0 | 1
-DIAMOND | 57 | ♦ | 10 | 13 | 0 | 1
-SILVER BARS | 26 | ≡ | 8 | 7 | 0 | 1
-RUBYS | 60 | : | 16 | 4 | 0 | 1
-JADE FIGURINE | 29 | ¥ | 10 | 13 | 0 | 1
-SCEPTER | 83 | ß | 10 | 12 | 0 | 1
-HOURGLASS | 20 | Φ | 14 | 6 | 0 | 1
-GOLDBAR | 74 | ■ | 14 | 23 | 0 | 1
-FANCY GOBLET | 8 | µ | 14 | 6 | 0 | 1
-CROWN | 14 | ⌂ | 5 | 9 | 0 | 1
-NECKLACE | 19 | § | 0 | 0 | 1 | 1
-LARGE GEM | 18 | Θ | 0 | 0 | 1 | 1
+LAMP | 17 | ♠ | 14 | 19 | 0 | 0 | 100
+HARP | 65 | ♫ | 8 | 16 | 0 | 0 | 100
+MAGIC WAND | 24 | - | 9 | 4 | 0 | 0 | 100
+SWORD | 12 | ┼ | 5 | 11 | 0 | 0 | 100
+HELMET | 22 | ¢ | 5 | 12 | 0 | 0 | 50
+HOLY CROSS | 37 | t | 13 | 15 | 0 | 0 | 0
+BOOK | 58 | ▬ | 0 | 0 | 1 | 0 | 100
+KEY | 56 | τ | 0 | 0 | 1 | 0 | 100
+EYE GLASSES | 40 | ∞ | 0 | 0 | 1 | 0 | 100
+WINE FLASK | 10 | ! | 0 | 0 | 1 | 0 | 50
+CRYSTAL BALL | 66 | ° | 13 | 10 | 0 | 1 | 50
+DIAMOND | 57 | ♦ | 10 | 13 | 0 | 1 | 50
+SILVER BARS | 26 | ≡ | 8 | 7 | 0 | 1 | 50
+RUBYS | 60 | : | 16 | 4 | 0 | 1 | 50
+JADE FIGURINE | 29 | ¥ | 10 | 13 | 0 | 1 | 50
+SCEPTER | 83 | ß | 10 | 12 | 0 | 1 | 50
+HOURGLASS | 20 | Φ | 14 | 6 | 0 | 1 | 50
+GOLDBAR | 74 | ■ | 14 | 23 | 0 | 1 | 50
+FANCY GOBLET | 8 | µ | 14 | 6 | 0 | 1 | 50
+CROWN | 14 | ⌂ | 5 | 9 | 0 | 1 | 50
+NECKLACE | 19 | § | 0 | 0 | 1 | 1 | 100
+LARGE GEM | 18 | Θ | 0 | 0 | 1 | 1 | 50

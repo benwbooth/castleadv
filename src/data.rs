@@ -3,7 +3,7 @@
 //! tools/gen_assets.py). The game reads these text files, not the binary — edit
 //! them to mod the game.
 //!
-//! items.txt   : NAME | room | glyph | row | col | concealed | treasure
+//! items.txt   : NAME | room | glyph | row | col | concealed | treasure | points
 //! monsters.txt: NAME | room | glyph | row | col | strength  | blocker
 
 #[derive(Clone, Debug)]
@@ -15,6 +15,8 @@ pub struct ItemDef {
     pub col: usize,
     pub concealed: bool,
     pub treasure: bool,
+    /// Score value when collected (decoded from CASTLE.EXE's endgame loops).
+    pub points: i32,
 }
 
 #[derive(Clone, Debug)]
@@ -57,6 +59,7 @@ pub fn load_items(text: &str) -> Vec<ItemDef> {
             col: f[4].parse().unwrap_or(0),
             concealed: f[5] != "0",
             treasure: f[6] != "0",
+            points: f.get(7).and_then(|s| s.parse().ok()).unwrap_or(0),
         });
     }
     items

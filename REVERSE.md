@@ -199,10 +199,18 @@ fully analyzable. Confirmed from the endgame disassembly:
   exponents); the real MULTIPLY is `0x189f` (adds exponents). RND = LCG @0x2809.
 - **Combat damage/ram = INT(RND*100)+1 = 1..100** (0x189f multiply → 0x273e CINT
   → +1). The Rust port already matched this.
-Remaining (minor): the exact per-item +100 vs +50 assignment across the 3 scoring
-loops depends on the runtime object-index→item mapping (items 9-12 unresolved).
-The port uses base 100 + even treasure split (perfect=1550); modders can set exact
-per-item points once that mapping is nailed.
+
+### Exact per-item score values — RESOLVED
+The DATA-read loop @0x2d00 fills the object arrays in DATA order, so object index
+= item-table order. The three score contributions:
+- **Loop @0x93d9** (objects 1-8): +100 each — LAMP, HARP, NECKLACE, BOOK, MAGIC
+  WAND, SWORD, KEY, EYE GLASSES. (8×100 = 800)
+- **Loop @0x91b8** (objects 13-22): +50 each — the 10 treasures DIAMOND, SILVER
+  BARS, RUBYS, JADE, SCEPTER, HOURGLASS, LARGE GEM, GOLDBAR, GOBLET, CROWN. (10×50 = 500)
+- **3 bonus flags** @0x9214/0x9270/0x92cc: +50 each (150) — among CRYSTAL BALL,
+  HELMET, WINE FLASK, HOLY CROSS (objects 9-12).
+Total: **100 (base) + 800 + 500 + 150 = 1550** ✓. Baked into assets/items.txt as
+a per-item `points` column; the game sums collected items' points. Fully exact.
 
 ## (Historical) Decision: numerics approximated (per user)
 Static disassembly decoded ALL structure (map, items, monsters, vocabulary,

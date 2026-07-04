@@ -2,10 +2,10 @@
 //! (see REVERSE.md). Movement is 8-directional; items/monsters come from the
 //! authentic DATA tables in `data.rs`.
 //!
-//! Score model (confirmed from the endgame disassembly, @0x9161-0x94c4):
-//! start at BASE_SCORE=100 (var[0x1048]); monster kills award nothing; collected
-//! items add up to the rest, hitting 1550 on a full clear. The original assigns
-//! +100/+50 per item via MBF float adds; we spread it evenly over the treasures.
+//! Score model (fully decoded from the endgame loops, @0x9161-0x94c4):
+//! start at BASE_SCORE=100 (var[0x1048]); monster kills award nothing; each
+//! collected item adds its exact `points` (from data.rs: +100 for objects 1-8,
+//! +50 for the treasures and 3 bonus items). A full clear = exactly 1550.
 //! Combat damage per ram = INT(RND*100)+1 (1..100), matching the disassembly.
 
 use crate::data::{ItemDef, MonsterDef};
@@ -63,8 +63,6 @@ pub struct Game {
     pub pcol: usize,
     pub hp: i32,
     pub score: i32,
-    pub treasure_pts: i32, // points per treasure (tuned so perfect = 1550)
-    treasure_bonus: i32,   // one-time remainder so a full clear is exactly 1550
     pub items: Vec<ItemState>,
     pub monsters: Vec<MonsterState>,
     pub message: String,
@@ -95,15 +93,6 @@ impl Game {
             })
             .collect();
 
-        // Score model (confirmed @0x91xx-0x94xx): start at BASE_SCORE (100),
-        // monsters award nothing, collected items add up to the remaining 1450.
-        // The original splits this as +100/+50 per item; here it's spread evenly
-        // over the treasures so a full clear lands exactly on PERFECT_SCORE.
-        let n_tr = item_defs.iter().filter(|i| i.treasure).count() as i32;
-        let scoreable = PERFECT_SCORE - BASE_SCORE;
-        let treasure_pts = if n_tr > 0 { scoreable / n_tr } else { 0 };
-        let treasure_bonus = if n_tr > 0 { scoreable % n_tr } else { 0 };
-
         let mut g = Game {
             rooms,
             item_defs,
@@ -113,8 +102,6 @@ impl Game {
             pcol: ROOM_W / 2,
             hp: PLAYER_MAX_HP,
             score: BASE_SCORE,
-            treasure_pts,
-            treasure_bonus,
             items,
             monsters,
             message: String::from("You are trapped in the castle. Find a way to escape!"),
@@ -652,8 +639,8 @@ impl Game {
     fn pickup(&mut self, i: usize) {
         let d = &self.item_defs[i];
         self.items[i].loc = Loc::Carried;
+        self.score += d.points;
         if d.treasure {
-            self.score += self.treasure_pts + std::mem::take(&mut self.treasure_bonus);
             self.message = format!("You found the {}! (treasure)", d.name);
         } else {
             self.message = format!("You picked up the {}.", d.name);
@@ -731,18 +718,16 @@ mod tests {
 
     #[test]
     fn perfect_score_reachable() {
-        // Base 100 + all treasures collected (incl. the one-time remainder) = 1550.
-        let n_tr = { let g = game(); g.item_defs.iter().filter(|i| i.treasure).count() as i32 };
+        // Base 100 + every item's points = exactly 1550 (decoded per-item values).
         let mut g = game();
         assert_eq!(g.score, BASE_SCORE);
+        let sum: i32 = g.item_defs.iter().map(|d| d.points).sum();
+        assert_eq!(BASE_SCORE + sum, PERFECT_SCORE, "per-item points must total 1550");
         for i in 0..g.item_defs.len() {
-            if g.item_defs[i].treasure {
-                g.items[i].found = true;
-                g.pickup(i);
-            }
+            g.items[i].found = true;
+            g.pickup(i);
         }
-        let _ = n_tr;
-        assert_eq!(g.score, PERFECT_SCORE, "full treasure clear should hit 1550");
+        assert_eq!(g.score, PERFECT_SCORE, "collecting everything should hit 1550");
     }
 
     #[test]
