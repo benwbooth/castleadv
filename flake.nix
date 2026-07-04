@@ -11,9 +11,10 @@
       let
         pkgs = import nixpkgs { inherit system; };
 
-        # The audio backend (rodio -> cpal -> ALSA -> PipeWire) links libasound;
-        # provide it from nixpkgs so we don't depend on a system ALSA install.
-        libs = with pkgs; [ alsa-lib ];
+        # Runtime/link libraries provided from nixpkgs (decoupled from the host):
+        #   alsa-lib  — audio (rodio -> cpal -> ALSA -> PipeWire)
+        #   SDL2      — the graphical "DOS view" (--dos), rendered with a bitmap font
+        libs = with pkgs; [ alsa-lib SDL2 ];
 
         castle-adventure = pkgs.rustPlatform.buildRustPackage {
           pname = "castle-adventure";
@@ -39,6 +40,7 @@
             clippy
             pkg-config
             alsa-lib
+            SDL2 # graphical DOS view (sdl2-sys finds it via pkg-config)
             pipewire # provides the ALSA -> PipeWire pcm plugin for playback
             python3 # for the tools/ reverse-engineering scripts
           ];

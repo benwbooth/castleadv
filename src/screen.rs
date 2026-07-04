@@ -53,6 +53,102 @@ impl Screen {
     }
 }
 
+/// The title-screen castle, from CASTLE.EXE's title routine (see main.rs notes).
+pub const CASTLE_ART: [&str; 19] = [
+    "    █ █ █ █                 █ █ █ █",
+    "    ▓▓▓▓▓▓▓                 ▓▓▓▓▓▓▓",
+    "     ▓▓▓▓▓                   ▓▓▓▓▓",
+    "     ▓▓▓▓▓ ▄▄ ▄▄ ▄▄ ▄▄ ▄▄ ▄▄ ▓▓▓▓▓",
+    "     ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓",
+    "     ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓",
+    "     ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓",
+    "       ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓",
+    "       ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓",
+    "       ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓",
+    "       ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓",
+    "       ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓",
+    "       ▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓",
+    "       ▓▓▓▓▓▓▓▓▓▓█████▓▓▓▓▓▓▓▓▓▓",
+    "       ▓▓▓▓▓▓▓▓▓▓█┼┼┼█▓▓▓▓▓▓▓▓▓▓",
+    "       ▓▓▓▓▓▓▓▓▓▓█┼┼┼█▓▓▓▓▓▓▓▓▓▓",
+    "       ▓▓▓▓▓▓▓▓▓▓█┼┼┼█▓▓▓▓▓▓▓▓▓▓",
+    "       ▓▓▓▓▓▓▓▓▓▓█┼┼┼█▓▓▓▓▓▓▓▓▓▓",
+    "_______________________________________",
+];
+
+/// Instructions text, verbatim from CASTLE.EXE (~0x106f5).
+pub const INSTRUCTIONS: &[&str] = &[
+    "You are trapped in a deserted Castle",
+    "and must escape. It is rumored that the",
+    "castle is full of treasures. Can you",
+    "find them all?",
+    "",
+    "Use the arrow keys to move your man",
+    "around the rooms. Run into a visible",
+    "item to pick it up; for a hidden item",
+    "use GET. Attack monsters by running",
+    "into them, but only with a weapon.",
+    "",
+    "Most two-word commands work: LOOK, GET,",
+    "DROP, OPEN, WAVE, SHOW, PLAY, READ,",
+    "WEAR, SAVE, LOAD, QUIT ...",
+    "83 rooms & 13 treasures. Look at",
+    "everything carefully!",
+];
+
+/// Instructions screen.
+pub fn compose_instructions() -> Screen {
+    let mut s = Screen::blank();
+    s.center(0, "CASTLE ADVENTURE", 14);
+    for (i, line) in INSTRUCTIONS.iter().enumerate() {
+        s.text(2 + i, 1, line, 7);
+    }
+    s.center(24, "- press any key -", 8);
+    s
+}
+
+/// Title screen: castle + prompt.
+pub fn compose_title() -> Screen {
+    let mut s = Screen::blank();
+    s.center(0, "Castle Adventure", 14);
+    for (i, row) in CASTLE_ART.iter().enumerate() {
+        s.text(1 + i, 0, row, 15);
+    }
+    s.center(22, "P=Play   I=Instructions   Q=Quit", 11);
+    s
+}
+
+/// Endgame report screen.
+pub fn compose_endgame(game: &Game, high: i32, new_high: bool) -> Screen {
+    use crate::game::PERFECT_SCORE;
+    let mut s = Screen::blank();
+    if game.over == Some(true) {
+        s.text(2, 2, "You've Escaped the Castle!", 10);
+    } else {
+        s.text(2, 2, "You have failed to Escape!", 12);
+    }
+    let tr = game.collected_treasures();
+    let mo = game.killed_monsters();
+    s.text(4, 2, "Treasures collected:", 14);
+    s.text(5, 4, if tr.is_empty() { "NONE" } else { "" }, 7);
+    let tj = tr.join(", ");
+    if !tr.is_empty() { s.text(5, 4, &tj[..tj.len().min(36)], 7); }
+    s.text(7, 2, "Monsters killed:", 14);
+    let mj = mo.join(", ");
+    s.text(8, 4, if mo.is_empty() { "NONE" } else { &mj[..mj.len().min(36)] }, 7);
+    s.text(10, 2, &format!("Your Score: {}  (1550 perfect)", game.score), 15);
+    if game.score >= PERFECT_SCORE {
+        s.text(11, 2, "   PERFECT!", 14);
+    }
+    if new_high {
+        s.text(13, 2, &format!("New High Score! ({})", high), 11);
+    } else {
+        s.text(13, 2, &format!("High Score: {}", high), 7);
+    }
+    s.center(24, "- press any key -", 8);
+    s
+}
+
 /// Build the full 40×25 screen for the current game state.
 pub fn compose(game: &Game, cmd: &str, cmd_mode: bool) -> Screen {
     let mut s = Screen::blank();

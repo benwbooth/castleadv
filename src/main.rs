@@ -1,4 +1,6 @@
+mod cp437;
 mod data;
+mod dos;
 mod game;
 mod music;
 mod rooms;
@@ -85,13 +87,13 @@ fn highscore_path() -> std::path::PathBuf {
     let dir = std::env::var("HOME").unwrap_or_else(|_| ".".into());
     std::path::Path::new(&dir).join(".castle_highscore")
 }
-fn read_highscore() -> i32 {
+pub fn read_highscore() -> i32 {
     std::fs::read_to_string(highscore_path())
         .ok()
         .and_then(|s| s.trim().parse().ok())
         .unwrap_or(0)
 }
-fn write_highscore(v: i32) {
+pub fn write_highscore(v: i32) {
     let _ = std::fs::write(highscore_path(), v.to_string());
 }
 
@@ -239,6 +241,14 @@ fn main() -> std::io::Result<()> {
         let n: usize = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(1);
         dump_room(n.saturating_sub(1));
         return Ok(());
+    }
+    if args.get(1).map(String::as_str) == Some("--dos") {
+        // Graphical DOS view (SDL2 window with the bitmap font).
+        let (rooms, item_defs, monster_defs) = load_world();
+        let game = Game::new(rooms, item_defs, monster_defs);
+        let audio = music::Audio::new();
+        return dos::run(game, &audio)
+            .map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e));
     }
     if args.get(1).map(String::as_str) == Some("--screen") {
         // Print the composed 40x25 screen as plain text (layout check).
