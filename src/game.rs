@@ -552,9 +552,17 @@ impl Game {
         }
     }
 
-    fn find_item_in_room(&self, name: &str) -> Option<usize> {
+    /// Does `noun` name this item? Nouns are usually one word of a multi-word
+    /// name ("GEM" for "LARGE GEM", "GLASSES" for "EYE GLASSES"), so match on
+    /// substring / any word, not just the leading word.
+    fn item_matches(name: &str, noun: &str) -> bool {
+        !noun.is_empty()
+            && (name.contains(noun) || name.split_whitespace().any(|w| w.starts_with(noun)))
+    }
+
+    fn find_item_in_room(&self, noun: &str) -> Option<usize> {
         self.item_defs.iter().enumerate().find_map(|(i, d)| {
-            (self.items[i].loc == Loc::Room(self.current) && d.name.starts_with(name))
+            (self.items[i].loc == Loc::Room(self.current) && Self::item_matches(&d.name, noun))
                 .then_some(i)
         })
     }
@@ -568,7 +576,9 @@ impl Game {
             // Concealed items are revealed and taken.
             self.items[i].found = true;
             self.pickup(i);
-        } else if self.item_defs.iter().zip(&self.items).any(|(d, s)| d.name.starts_with(noun) && s.loc == Loc::Carried) {
+        } else if self.item_defs.iter().zip(&self.items)
+            .any(|(d, s)| Self::item_matches(&d.name, noun) && s.loc == Loc::Carried)
+        {
             self.message = String::from("You already have it!");
         } else {
             self.message = format!("I don't see a {} here.", noun);
@@ -577,7 +587,7 @@ impl Game {
 
     fn cmd_drop(&mut self, noun: &str) {
         let found = self.item_defs.iter().enumerate().find(|(i, d)| {
-            d.name.starts_with(noun) && self.items[*i].loc == Loc::Carried
+            Self::item_matches(&d.name, noun) && self.items[*i].loc == Loc::Carried
         });
         if let Some((i, _)) = found {
             self.items[i].loc = Loc::Room(self.current);
@@ -594,14 +604,16 @@ impl Game {
                 "In the Crystal Ball.... you see a man in a winding passage with a Wand.".into();
             return;
         }
-        // Searching furniture/scenery reveals a concealed item hidden here.
+        // Searching furniture/scenery reveals a concealed item hidden here, and
+        // keeps pointing it out (until you GET it) so the hint isn't lost.
         if !noun.is_empty() {
             if let Some(i) = self.item_defs.iter().enumerate().find_map(|(i, d)| {
-                (d.concealed && !self.items[i].found && self.items[i].loc == Loc::Room(self.current))
-                    .then_some(i)
+                (d.concealed && self.items[i].loc == Loc::Room(self.current)).then_some(i)
             }) {
                 self.items[i].found = true;
-                self.message = format!("You found a {}!", self.item_defs[i].name);
+                let name = self.item_defs[i].name.clone();
+                let word = name.split_whitespace().last().unwrap_or(&name);
+                self.message = format!("There is a {} here! (try GET {})", name, word);
                 return;
             }
         }
@@ -991,6 +1003,18 @@ mod movement_tests {
                 + (g.monsters[bi].col as isize - pc as isize).abs();
             assert!(after <= before, "monster should move toward (or reach) the player");
         }
+    }
+
+    #[test]
+    fn get_multiword_item_by_last_word() {
+        // "GET GEM" must find "LARGE GEM"; "GET GLASSES" -> "EYE GLASSES".
+        let mut g = game();
+        let gem = g.item_defs.iter().position(|d| d.name == "LARGE GEM").unwrap();
+        g.current = g.item_defs[gem].room - 1; // south garden
+        g.command("LOOK FOUNTAIN");
+        assert!(g.message.to_uppercase().contains("GEM"), "look should reveal gem: {}", g.message);
+        g.command("GET GEM");
+        assert!(g.has("LARGE GEM"), "GET GEM should take the LARGE GEM: {}", g.message);
     }
 
     #[test]
